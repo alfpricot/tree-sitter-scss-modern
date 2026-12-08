@@ -72,9 +72,42 @@ mod tests {
     }
 
     #[test]
+    fn test_line_breaks_in_multiline_interpolation_and_name_escapes() {
+        for line_break in ["\n", "\r\n"] {
+            for code in [
+                format!("a {{ b: \"x #{{{line_break}$c{line_break}}} y\"; }}"),
+                format!("a {{ b: 'x #{{{line_break}$c{line_break}}} y'; }}"),
+                format!(".\\31{line_break}a {{ b: c; }}"),
+            ] {
+                assert!(!has_error(&code), "{code:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn test_delimiters_after_backslashes_and_interpolation_lookahead() {
+        for code in [
+            "a { b: c\\\\; d: e; }",
+            "a{b:c\\\\}",
+            "a { b: c\\\\#{$d}; }",
+            "a { b: url(c\\\\); }",
+            "a { b: x/\\\n; }",
+            "a { b: x#\\\n; }",
+            "a {\n  b:c \"#{\";\n  d { e: f; }\n}",
+            "a { b: \"#{map-get($m, // it's the key\n    k)}\"; }",
+        ] {
+            assert!(!has_error(code), "{code:?}");
+        }
+    }
+
+    #[test]
     fn test_unescaped_line_break_in_string_is_an_error() {
         assert!(has_error("a { b: \"x\ny\"; }"));
         assert!(has_error("a { b: \"x\n\"; }"));
         assert!(has_error("a { b: \"x\r\n\"; }"));
+        // The literal text around a multi-line interpolation still cannot break.
+        assert!(has_error("a { b: \"x\n#{$c}\"; }"));
+        assert!(has_error("a { b: \"#{\n$c} x\ny\"; }"));
+        assert!(has_error("a { b: \"#{\n$c\"; }"));
     }
 }
