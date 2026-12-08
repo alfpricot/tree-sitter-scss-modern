@@ -182,7 +182,7 @@ export default grammar(CSS, {
               new RegExp(ESCAPE),
             ),
           ),
-          optional('\\'),
+          optional(/[\/#]?\\/),
         ),
       );
     },

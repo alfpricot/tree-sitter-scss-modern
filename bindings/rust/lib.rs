@@ -91,6 +91,8 @@ mod tests {
             "a{b:c\\\\}",
             "a { b: c\\\\#{$d}; }",
             "a { b: url(c\\\\); }",
+            "a { b: x/\\\n; }",
+            "a { b: x#\\\n; }",
             "a {\n  b:c \"#{\";\n  d { e: f; }\n}",
             "a { b: \"#{map-get($m, // it's the key\n    k)}\"; }",
         ] {
