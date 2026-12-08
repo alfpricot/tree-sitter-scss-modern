@@ -56,6 +56,15 @@ parser.setLanguage(Language);
 
 The package also ships `queries/highlights.scm` for syntax highlighting.
 
+## CSS base grammar
+
+The CSS rules come from `tree-sitter-css` 0.25.0. If you are upgrading from a release built on an older version, tree shapes have changed:
+
+- `string_value` is no longer always a leaf. The text between the quotes appears as `string_content` children, and each backslash escape as an `escape_sequence` child. An empty string has no children.
+- A `!` word other than `!important` in an unrecognized at-rule, such as `@foo !bar;`, is an `important_value`.
+
+A backslash followed by a line break inside a string is not supported yet and produces an `ERROR` node.
+
 ## How to contribute
 
 Branch from `dev` and open the pull request against `dev`. Regenerate the committed parser after every
