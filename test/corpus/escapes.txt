@@ -1,0 +1,225 @@
+============================================================
+Escapes in selector names
+============================================================
+
+.a\:b .\31 23, #c\.d > e\:f, %g\:h, .sm\:w-1\/2:hover {
+  i: j;
+}
+
+ul \6c i {
+  &\:k { l: m; }
+}
+
+---
+
+(stylesheet
+  (rule_set
+    (selectors
+      (descendant_selector
+        (class_selector
+          (class_name))
+        (class_selector
+          (class_name)))
+      (child_selector
+        (id_selector
+          (id_name))
+        (tag_name))
+      (placeholder
+        (identifier))
+      (pseudo_class_selector
+        (class_selector
+          (class_name))
+        (class_name)))
+    (block
+      (declaration
+        (property_name)
+        (plain_value))))
+  (rule_set
+    (selectors
+      (descendant_selector
+        (tag_name)
+        (tag_name)))
+    (block
+      (rule_set
+        (selectors
+          (class_selector
+            (nesting_selector)
+            (class_name)))
+        (block
+          (declaration
+            (property_name)
+            (plain_value)))))))
+
+============================================================
+Escapes in property, variable, and value names
+============================================================
+
+$a\:b: 1;
+
+c {
+  d\:e: $a\:b;
+  --f\:g: var(--f\:g);
+  h: i\(j\) k\ l;
+  m: 8px\9;
+}
+
+---
+
+(stylesheet
+  (declaration
+    (property_name)
+    (integer_value))
+  (rule_set
+    (selectors
+      (tag_name))
+    (block
+      (declaration
+        (property_name)
+        (variable))
+      (declaration
+        (property_name)
+        (call_expression
+          (function_name)
+          (arguments
+            (plain_value))))
+      (declaration
+        (property_name)
+        (plain_value)
+        (plain_value))
+      (declaration
+        (property_name)
+        (integer_value
+          (unit))))))
+
+============================================================
+Escapes in at-rule, mixin, function, and map key names
+============================================================
+
+@mixin a\.b($c) { d: $c; }
+@function e\:f($g) { @return 1; }
+@include a\.b(e\:f(1));
+@g\:h i;
+@keyframes j\.k { from { l: m; } }
+$n: (o\:p: 1, q: 2);
+
+---
+
+(stylesheet
+  (mixin_statement
+    (identifier)
+    (parameters
+      (parameter
+        (variable)))
+    (block
+      (declaration
+        (property_name)
+        (variable))))
+  (function_statement
+    (identifier)
+    (parameters
+      (parameter
+        (variable)))
+    (block
+      (return_statement
+        (integer_value))))
+  (include_statement
+    (identifier)
+    (arguments
+      (argument
+        (call_expression
+          (function_name)
+          (arguments
+            (integer_value))))))
+  (at_rule
+    (at_keyword)
+    (keyword_query))
+  (keyframes_statement
+    (keyframes_name)
+    (keyframe_block_list
+      (keyframe_block
+        (from)
+        (block
+          (declaration
+            (property_name)
+            (plain_value))))))
+  (declaration
+    (property_name)
+    (map_value
+      (map_pair
+        (plain_value)
+        (integer_value))
+      (map_pair
+        (plain_value)
+        (integer_value)))))
+
+============================================================
+Escapes next to an interpolation
+============================================================
+
+.a-#{$b}\:c .d\:#{$e} {
+  f: g;
+}
+
+---
+
+(stylesheet
+  (rule_set
+    (selectors
+      (descendant_selector
+        (class_selector
+          (class_name
+            (identifier)
+            (interpolation
+              (variable))
+            (identifier)))
+        (class_selector
+          (class_name
+            (identifier)
+            (interpolation
+              (variable))))))
+    (block
+      (declaration
+        (property_name)
+        (plain_value)))))
+
+============================================================
+Multi-line interpolation in strings
+============================================================
+
+a[b="#{
+  $c
+}"] {
+  d: "e #{
+    map-get($f, "g")
+  } h";
+  i: '#{$j} #{
+    $k // }
+  }';
+  l:m "#{
+    $n}{";
+}
+
+---
+
+(stylesheet
+  (rule_set
+    (selectors
+      (attribute_selector
+        (tag_name)
+        (attribute_name)
+        (string_value
+          (string_content))))
+    (block
+      (declaration
+        (property_name)
+        (string_value
+          (string_content)))
+      (declaration
+        (property_name)
+        (string_value
+          (string_content)))
+      (declaration
+        (property_name)
+        (plain_value)
+        (string_value
+          (string_content))))))

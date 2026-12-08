@@ -9,14 +9,29 @@
 
 import CSS from 'tree-sitter-css/grammar.js';
 
+// A CSS escape in a name: a backslash before up to six hexadecimal digits and one optional
+// whitespace character (CRLF counts as one), or before any other character except a line break.
+const ESCAPE = String.raw`\\([0-9a-fA-F]{1,6}(\r\n|[ \t\r\n\f])?|[^0-9a-fA-F\r\n\f])`;
+
+// Non-ASCII characters are valid in a name, as in `.café` and `$größe`.
+const NAME_START = String.raw`([a-zA-Z_\u0080-\uFFFF]|${ESCAPE})`;
+const NAME_CHAR = String.raw`([a-zA-Z0-9_\u0080-\uFFFF-]|${ESCAPE})`;
+
 // A variable, optionally qualified by a module namespace such as `my-lib.$gutter`.
-const VARIABLE =
-  /([a-zA-Z_\u0080-\uFFFF][a-zA-Z0-9_\u0080-\uFFFF-]*\.)?\$[a-zA-Z_\u0080-\uFFFF-][a-zA-Z0-9_\u0080-\uFFFF-]*/;
+const VARIABLE = new RegExp(
+  String.raw`(${NAME_START}${NAME_CHAR}*\.)?\$(-|${NAME_START})${NAME_CHAR}*`,
+);
 
 export default grammar(CSS, {
   name: 'scss',
 
-  externals: ($, original) => original.concat([$._concat, $._map_key]),
+  externals: ($, original) =>
+    original.concat([
+      $._concat,
+      $._map_key,
+      $._single_quoted_multiline_content,
+      $._double_quoted_multiline_content,
+    ]),
 
   rules: {
     _top_level_item: ($, original) =>
@@ -154,8 +169,15 @@ export default grammar(CSS, {
       token(
         seq(
           repeat(choice(/[-_]/, /\/[^\*\s,;!{}()\[\]]/)),
-          /[a-zA-Z]/,
-          repeat(choice(/[^/\s,;!{}()\[\]#]/, /\/[^\*\s,;!{}()\[\]]/, /#[^{/\s,;!}()\[\]]/)),
+          choice(/[a-zA-Z]/, new RegExp(ESCAPE)),
+          repeat(
+            choice(
+              /[^/\s,;!{}()\[\]#]/,
+              /\/[^\*\s,;!{}()\[\]]/,
+              /#[^{/\s,;!}()\[\]]/,
+              new RegExp(ESCAPE),
+            ),
+          ),
         ),
       ),
 
@@ -383,10 +405,15 @@ export default grammar(CSS, {
     interpolation: ($) => seq('#{', $._value, '}'),
 
     // `%` after a number is the percent unit (`5%`), not the modulo operator.
-    unit: (_) => choice(token.immediate(prec(1, '%')), token.immediate(/[a-zA-Z%]+/)),
+    unit: (_) =>
+      choice(
+        token.immediate(prec(1, '%')),
+        token.immediate(new RegExp(String.raw`([a-zA-Z%]|${ESCAPE})+`)),
+      ),
 
-    // Non-ASCII characters are valid in a name, as in `.café` and `$größe`.
-    identifier: (_) => /(--|-?[a-zA-Z_\u0080-\uFFFF])[a-zA-Z0-9_\u0080-\uFFFF-]*/,
+    identifier: (_) => new RegExp(String.raw`(--|-?${NAME_START})${NAME_CHAR}*`),
+
+    at_keyword: (_) => new RegExp(String.raw`@([a-zA-Z_-]|${ESCAPE})+`),
 
     placeholder: ($) => seq('%', $.identifier),
 
@@ -420,12 +447,24 @@ export default grammar(CSS, {
       choice(
         seq(
           "'",
-          repeat(choice(alias($._single_quoted_content, $.string_content), $.escape_sequence)),
+          repeat(
+            choice(
+              alias($._single_quoted_content, $.string_content),
+              alias($._single_quoted_multiline_content, $.string_content),
+              $.escape_sequence,
+            ),
+          ),
           token.immediate("'"),
         ),
         seq(
           '"',
-          repeat(choice(alias($._double_quoted_content, $.string_content), $.escape_sequence)),
+          repeat(
+            choice(
+              alias($._double_quoted_content, $.string_content),
+              alias($._double_quoted_multiline_content, $.string_content),
+              $.escape_sequence,
+            ),
+          ),
           token.immediate('"'),
         ),
       ),

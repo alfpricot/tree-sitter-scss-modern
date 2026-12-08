@@ -2140,6 +2140,15 @@
                     "value": "string_content"
                   },
                   {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_single_quoted_multiline_content"
+                    },
+                    "named": true,
+                    "value": "string_content"
+                  },
+                  {
                     "type": "SYMBOL",
                     "name": "escape_sequence"
                   }
@@ -2172,6 +2181,15 @@
                     "content": {
                       "type": "SYMBOL",
                       "name": "_double_quoted_content"
+                    },
+                    "named": true,
+                    "value": "string_content"
+                  },
+                  {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_double_quoted_multiline_content"
                     },
                     "named": true,
                     "value": "string_content"
@@ -2417,7 +2435,7 @@
           "type": "IMMEDIATE_TOKEN",
           "content": {
             "type": "PATTERN",
-            "value": "[a-zA-Z%]+"
+            "value": "([a-zA-Z%]|\\\\([0-9a-fA-F]{1,6}(\\r\\n|[ \\t\\r\\n\\f])?|[^0-9a-fA-F\\r\\n\\f]))+"
           }
         }
       ]
@@ -2855,11 +2873,11 @@
     },
     "identifier": {
       "type": "PATTERN",
-      "value": "(--|-?[a-zA-Z_\\u0080-\\uFFFF])[a-zA-Z0-9_\\u0080-\\uFFFF-]*"
+      "value": "(--|-?([a-zA-Z_\\u0080-\\uFFFF]|\\\\([0-9a-fA-F]{1,6}(\\r\\n|[ \\t\\r\\n\\f])?|[^0-9a-fA-F\\r\\n\\f])))([a-zA-Z0-9_\\u0080-\\uFFFF-]|\\\\([0-9a-fA-F]{1,6}(\\r\\n|[ \\t\\r\\n\\f])?|[^0-9a-fA-F\\r\\n\\f]))*"
     },
     "at_keyword": {
       "type": "PATTERN",
-      "value": "@[a-zA-Z-_]+"
+      "value": "@([a-zA-Z_-]|\\\\([0-9a-fA-F]{1,6}(\\r\\n|[ \\t\\r\\n\\f])?|[^0-9a-fA-F\\r\\n\\f]))+"
     },
     "js_comment": {
       "type": "TOKEN",
@@ -2923,8 +2941,17 @@
             }
           },
           {
-            "type": "PATTERN",
-            "value": "[a-zA-Z]"
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "PATTERN",
+                "value": "[a-zA-Z]"
+              },
+              {
+                "type": "PATTERN",
+                "value": "\\\\([0-9a-fA-F]{1,6}(\\r\\n|[ \\t\\r\\n\\f])?|[^0-9a-fA-F\\r\\n\\f])"
+              }
+            ]
           },
           {
             "type": "REPEAT",
@@ -2942,6 +2969,10 @@
                 {
                   "type": "PATTERN",
                   "value": "#[^{/\\s,;!}()\\[\\]]"
+                },
+                {
+                  "type": "PATTERN",
+                  "value": "\\\\([0-9a-fA-F]{1,6}(\\r\\n|[ \\t\\r\\n\\f])?|[^0-9a-fA-F\\r\\n\\f])"
                 }
               ]
             }
@@ -4451,7 +4482,7 @@
                       "type": "IMMEDIATE_TOKEN",
                       "content": {
                         "type": "PATTERN",
-                        "value": "([a-zA-Z_\\u0080-\\uFFFF][a-zA-Z0-9_\\u0080-\\uFFFF-]*\\.)?\\$[a-zA-Z_\\u0080-\\uFFFF-][a-zA-Z0-9_\\u0080-\\uFFFF-]*"
+                        "value": "(([a-zA-Z_\\u0080-\\uFFFF]|\\\\([0-9a-fA-F]{1,6}(\\r\\n|[ \\t\\r\\n\\f])?|[^0-9a-fA-F\\r\\n\\f]))([a-zA-Z0-9_\\u0080-\\uFFFF-]|\\\\([0-9a-fA-F]{1,6}(\\r\\n|[ \\t\\r\\n\\f])?|[^0-9a-fA-F\\r\\n\\f]))*\\.)?\\$(-|([a-zA-Z_\\u0080-\\uFFFF]|\\\\([0-9a-fA-F]{1,6}(\\r\\n|[ \\t\\r\\n\\f])?|[^0-9a-fA-F\\r\\n\\f])))([a-zA-Z0-9_\\u0080-\\uFFFF-]|\\\\([0-9a-fA-F]{1,6}(\\r\\n|[ \\t\\r\\n\\f])?|[^0-9a-fA-F\\r\\n\\f]))*"
                       }
                     },
                     "named": true,
@@ -4692,7 +4723,7 @@
         "value": 2,
         "content": {
           "type": "PATTERN",
-          "value": "([a-zA-Z_\\u0080-\\uFFFF][a-zA-Z0-9_\\u0080-\\uFFFF-]*\\.)?\\$[a-zA-Z_\\u0080-\\uFFFF-][a-zA-Z0-9_\\u0080-\\uFFFF-]*"
+          "value": "(([a-zA-Z_\\u0080-\\uFFFF]|\\\\([0-9a-fA-F]{1,6}(\\r\\n|[ \\t\\r\\n\\f])?|[^0-9a-fA-F\\r\\n\\f]))([a-zA-Z0-9_\\u0080-\\uFFFF-]|\\\\([0-9a-fA-F]{1,6}(\\r\\n|[ \\t\\r\\n\\f])?|[^0-9a-fA-F\\r\\n\\f]))*\\.)?\\$(-|([a-zA-Z_\\u0080-\\uFFFF]|\\\\([0-9a-fA-F]{1,6}(\\r\\n|[ \\t\\r\\n\\f])?|[^0-9a-fA-F\\r\\n\\f])))([a-zA-Z0-9_\\u0080-\\uFFFF-]|\\\\([0-9a-fA-F]{1,6}(\\r\\n|[ \\t\\r\\n\\f])?|[^0-9a-fA-F\\r\\n\\f]))*"
         }
       }
     }
@@ -4733,6 +4764,14 @@
     {
       "type": "SYMBOL",
       "name": "_map_key"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_single_quoted_multiline_content"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_double_quoted_multiline_content"
     }
   ],
   "inline": [
