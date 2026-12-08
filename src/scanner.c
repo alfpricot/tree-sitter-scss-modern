@@ -109,8 +109,11 @@ static bool consume_interpolation(TSLexer *lexer, int nesting, bool *multiline) 
         return false;
     }
     int paren_depth = 0;
+    int32_t previous = 0;
     while (!lexer->eof(lexer)) {
         int32_t c = lexer->lookahead;
+        int32_t before = previous;
+        previous = c;
         if (c == '{' || c == ';') {
             return false;
         }
@@ -139,10 +142,10 @@ static bool consume_interpolation(TSLexer *lexer, int nesting, bool *multiline) 
             }
         } else if (c == '/' && lexer->lookahead == '*') {
             advance(lexer);
-            int32_t previous = 0;
-            while (!lexer->eof(lexer) && !(previous == '*' && lexer->lookahead == '/')) {
-                previous = lexer->lookahead;
-                if (previous == '\n') {
+            int32_t last = 0;
+            while (!lexer->eof(lexer) && !(last == '*' && lexer->lookahead == '/')) {
+                last = lexer->lookahead;
+                if (last == '\n') {
                     *multiline = true;
                 }
                 advance(lexer);
@@ -150,7 +153,8 @@ static bool consume_interpolation(TSLexer *lexer, int nesting, bool *multiline) 
             if (!lexer->eof(lexer)) {
                 advance(lexer);
             }
-        } else if (c == '/' && lexer->lookahead == '/' && paren_depth == 0) {
+        } else if (c == '/' && lexer->lookahead == '/' && (paren_depth == 0 || iswspace(before))) {
+            // Inside parentheses only a `//` after whitespace is a comment, so `url(//host)` is not.
             while (!lexer->eof(lexer) && lexer->lookahead != '\n') {
                 advance(lexer);
             }
@@ -183,56 +187,28 @@ static bool scan_multiline_content(TSLexer *lexer, int32_t quote) {
 }
 
 // Advances past a quoted string: the lookahead is the opening quote, and on return it is the
-// character after the closing quote. A raw newline ends an unterminated string, since a CSS string
-// cannot contain one.
+// character after the closing quote. A raw newline ends an unterminated string, except inside an
+// interpolation. The quote ends the string even there, so an unclosed `#{` cannot carry the scan
+// past it.
 static void skip_string(TSLexer *lexer) {
     int32_t quote = lexer->lookahead;
+    int depth = 0;
     advance(lexer);
-    while (lexer->lookahead != quote && lexer->lookahead != '\n' && !lexer->eof(lexer)) {
-        if (lexer->lookahead == '\\') {
-            advance(lexer);
-            // A backslash before CRLF continues the line, so both characters belong to the escape.
-            if (lexer->lookahead == '\r') {
-                advance(lexer);
-                if (lexer->lookahead != '\n') {
-                    continue;
-                }
-            }
-            if (lexer->eof(lexer)) {
-                return;
-            }
-        } else if (lexer->lookahead == '#') {
-            advance(lexer);
-            if (lexer->lookahead == '{') {
-                advance(lexer);
-                bool multiline = false;
-                consume_interpolation(lexer, 0, &multiline);
-            }
-            continue;
-        }
+    while (lexer->lookahead != quote && (depth > 0 || lexer->lookahead != '\n') && !lexer->eof(lexer)) {
+        int32_t c = lexer->lookahead;
         advance(lexer);
+        if (c == '\\') {
+            consume_escaped(lexer);
+        } else if (c == '#' && lexer->lookahead == '{') {
+            advance(lexer);
+            depth++;
+        } else if (c == '}' && depth > 0) {
+            depth--;
+        }
     }
     if (lexer->lookahead == quote) {
         advance(lexer);
     }
-}
-
-// Advances past an interpolation body: the lookahead is the opening brace, and on return it is the
-// character after the matching closing brace. Braces inside a quoted string do not count.
-static void skip_interpolation(TSLexer *lexer) {
-    int depth = 0;
-    do {
-        if (lexer->lookahead == '"' || lexer->lookahead == '\'') {
-            skip_string(lexer);
-            continue;
-        }
-        if (lexer->lookahead == '{') {
-            depth++;
-        } else if (lexer->lookahead == '}') {
-            depth--;
-        }
-        advance(lexer);
-    } while (depth > 0 && !lexer->eof(lexer));
 }
 
 // Whether `c` can open what follows the colon of a pseudo-class selector: the first character of
@@ -272,7 +248,9 @@ static bool reaches_block_before_end(TSLexer *lexer) {
             if (previous != '#') {
                 return true;
             }
-            skip_interpolation(lexer);
+            advance(lexer);
+            bool multiline = false;
+            consume_interpolation(lexer, 0, &multiline);
             previous = '}';
             continue;
         }

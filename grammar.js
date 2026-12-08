@@ -165,21 +165,27 @@ export default grammar(CSS, {
 
     // The base token lets `#` continue a word, so `--a-#{$b}` would swallow the `#` of an
     // interpolation. Here a `#` continues a word only when it is not followed by `{`.
-    plain_value: (_) =>
-      token(
+    // A backslash is only matched as part of an escape, so that `\;` ends at the `;`. One that
+    // starts no escape, before a line break, can only end the word.
+    plain_value: (_) => {
+      const slash = [/\/[^\*\s,;!{}()\[\]\\]/, new RegExp(String.raw`/${ESCAPE}`)];
+      return token(
         seq(
-          repeat(choice(/[-_]/, /\/[^\*\s,;!{}()\[\]]/)),
+          repeat(choice(/[-_]/, ...slash)),
           choice(/[a-zA-Z]/, new RegExp(ESCAPE)),
           repeat(
             choice(
-              /[^/\s,;!{}()\[\]#]/,
-              /\/[^\*\s,;!{}()\[\]]/,
-              /#[^{/\s,;!}()\[\]]/,
+              /[^/\s,;!{}()\[\]#\\]/,
+              ...slash,
+              /#[^{/\s,;!}()\[\]\\]/,
+              new RegExp(`#${ESCAPE}`),
               new RegExp(ESCAPE),
             ),
           ),
+          optional('\\'),
         ),
-      ),
+      );
+    },
 
     import_statement: ($) =>
       seq('@import', $._value, repeat(seq(',', $.string_value)), sep(',', $._query), ';'),

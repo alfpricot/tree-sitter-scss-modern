@@ -85,6 +85,20 @@ mod tests {
     }
 
     #[test]
+    fn test_delimiters_after_backslashes_and_interpolation_lookahead() {
+        for code in [
+            "a { b: c\\\\; d: e; }",
+            "a{b:c\\\\}",
+            "a { b: c\\\\#{$d}; }",
+            "a { b: url(c\\\\); }",
+            "a {\n  b:c \"#{\";\n  d { e: f; }\n}",
+            "a { b: \"#{map-get($m, // it's the key\n    k)}\"; }",
+        ] {
+            assert!(!has_error(code), "{code:?}");
+        }
+    }
+
+    #[test]
     fn test_unescaped_line_break_in_string_is_an_error() {
         assert!(has_error("a { b: \"x\ny\"; }"));
         assert!(has_error("a { b: \"x\n\"; }"));
