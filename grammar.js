@@ -31,6 +31,7 @@ export default grammar(CSS, {
       $._map_key,
       $._single_quoted_multiline_content,
       $._double_quoted_multiline_content,
+      $._list_space,
     ]),
 
   rules: {
@@ -375,11 +376,11 @@ export default grammar(CSS, {
       ),
 
     // An unquoted relative or absolute path such as `url(../images/x.jpg)` or `url(/x.png)`. A
-    // path that starts with a letter is already a plain value. A `.` followed by a digit starts a
-    // number (`rgba(0, 0, 0, .5)`), so the dot branch reaches past the digit only when the path
-    // runs on to a `/` (`url(.5x/bg.png)`).
-    _unquoted_url: (_) =>
-      token(choice(/\/[^\s'\")]*/, /\.[^\s'\")0-9][^\s'\")]*/, /\.\d[^\s'\")]*\/[^\s'\")]*/)),
+    // path that starts with a letter is already a plain value. The path stops at a comma or a
+    // semicolon, which separate arguments. A `/` followed by `*` or `/` opens a comment, and a `.`
+    // followed by a digit starts a number (`rgba(0, 0, 0, .5)`, `percentage(.5/2)`), so neither
+    // starts a path.
+    _unquoted_url: (_) => token(choice(/\/[^\s'\"(),;*\/][^\s'\"(),;]*/, /\.\.?\/[^\s'\"(),;]*/)),
 
     call_expression: ($) =>
       seq(alias(choice($.identifier, $.plain_value), $.function_name), $.arguments),
@@ -420,13 +421,18 @@ export default grammar(CSS, {
 
     // A parenthesized list: comma-separated, space-separated (`(16 9)`), or both (`(a b, c d)`),
     // with an optional trailing comma. A single value in parentheses with no comma stays a
-    // parenthesized value.
+    // parenthesized value. The scanner allows a space-separated item only after whitespace and
+    // never before an operator, so `(10px/2)`, `(1px+2px)`, and `($a -1)` stay arithmetic.
     list_value: ($) => {
-      const commaTail = seq(',', optional(seq(sep1(',', repeat1($._value)), optional(','))));
+      const spacedTail = repeat(seq($._list_space, $._value));
+      const commaTail = seq(
+        ',',
+        optional(seq(sep1(',', seq($._value, spacedTail)), optional(','))),
+      );
       return seq(
         '(',
         $._value,
-        choice(seq(repeat1($._value), optional(commaTail)), commaTail),
+        choice(seq($._list_space, $._value, spacedTail, optional(commaTail)), commaTail),
         ')',
       );
     },

@@ -4501,15 +4501,11 @@
         "members": [
           {
             "type": "PATTERN",
-            "value": "\\/[^\\s'\\\")]*"
+            "value": "\\/[^\\s'\\\"(),;*\\/][^\\s'\\\"(),;]*"
           },
           {
             "type": "PATTERN",
-            "value": "\\.[^\\s'\\\")0-9][^\\s'\\\")]*"
-          },
-          {
-            "type": "PATTERN",
-            "value": "\\.\\d[^\\s'\\\")]*\\/[^\\s'\\\")]*"
+            "value": "\\.\\.?\\/[^\\s'\\\"(),;]*"
           }
         ]
       }
@@ -4627,10 +4623,27 @@
               "type": "SEQ",
               "members": [
                 {
-                  "type": "REPEAT1",
+                  "type": "SYMBOL",
+                  "name": "_list_space"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_value"
+                },
+                {
+                  "type": "REPEAT",
                   "content": {
-                    "type": "SYMBOL",
-                    "name": "_value"
+                    "type": "SEQ",
+                    "members": [
+                      {
+                        "type": "SYMBOL",
+                        "name": "_list_space"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "_value"
+                      }
+                    ]
                   }
                 },
                 {
@@ -4653,11 +4666,29 @@
                                   "type": "SEQ",
                                   "members": [
                                     {
-                                      "type": "REPEAT1",
-                                      "content": {
-                                        "type": "SYMBOL",
-                                        "name": "_value"
-                                      }
+                                      "type": "SEQ",
+                                      "members": [
+                                        {
+                                          "type": "SYMBOL",
+                                          "name": "_value"
+                                        },
+                                        {
+                                          "type": "REPEAT",
+                                          "content": {
+                                            "type": "SEQ",
+                                            "members": [
+                                              {
+                                                "type": "SYMBOL",
+                                                "name": "_list_space"
+                                              },
+                                              {
+                                                "type": "SYMBOL",
+                                                "name": "_value"
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      ]
                                     },
                                     {
                                       "type": "REPEAT",
@@ -4669,11 +4700,29 @@
                                             "value": ","
                                           },
                                           {
-                                            "type": "REPEAT1",
-                                            "content": {
-                                              "type": "SYMBOL",
-                                              "name": "_value"
-                                            }
+                                            "type": "SEQ",
+                                            "members": [
+                                              {
+                                                "type": "SYMBOL",
+                                                "name": "_value"
+                                              },
+                                              {
+                                                "type": "REPEAT",
+                                                "content": {
+                                                  "type": "SEQ",
+                                                  "members": [
+                                                    {
+                                                      "type": "SYMBOL",
+                                                      "name": "_list_space"
+                                                    },
+                                                    {
+                                                      "type": "SYMBOL",
+                                                      "name": "_value"
+                                                    }
+                                                  ]
+                                                }
+                                              }
+                                            ]
                                           }
                                         ]
                                       }
@@ -4725,11 +4774,29 @@
                           "type": "SEQ",
                           "members": [
                             {
-                              "type": "REPEAT1",
-                              "content": {
-                                "type": "SYMBOL",
-                                "name": "_value"
-                              }
+                              "type": "SEQ",
+                              "members": [
+                                {
+                                  "type": "SYMBOL",
+                                  "name": "_value"
+                                },
+                                {
+                                  "type": "REPEAT",
+                                  "content": {
+                                    "type": "SEQ",
+                                    "members": [
+                                      {
+                                        "type": "SYMBOL",
+                                        "name": "_list_space"
+                                      },
+                                      {
+                                        "type": "SYMBOL",
+                                        "name": "_value"
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
                             },
                             {
                               "type": "REPEAT",
@@ -4741,11 +4808,29 @@
                                     "value": ","
                                   },
                                   {
-                                    "type": "REPEAT1",
-                                    "content": {
-                                      "type": "SYMBOL",
-                                      "name": "_value"
-                                    }
+                                    "type": "SEQ",
+                                    "members": [
+                                      {
+                                        "type": "SYMBOL",
+                                        "name": "_value"
+                                      },
+                                      {
+                                        "type": "REPEAT",
+                                        "content": {
+                                          "type": "SEQ",
+                                          "members": [
+                                            {
+                                              "type": "SYMBOL",
+                                              "name": "_list_space"
+                                            },
+                                            {
+                                              "type": "SYMBOL",
+                                              "name": "_value"
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
                                   }
                                 ]
                               }
@@ -4996,6 +5081,10 @@
     {
       "type": "SYMBOL",
       "name": "_double_quoted_multiline_content"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_list_space"
     }
   ],
   "inline": [

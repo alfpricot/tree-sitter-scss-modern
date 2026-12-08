@@ -630,7 +630,7 @@ Unquoted relative and absolute urls
 .a {
   background-image: url(../images/x.jpg);
   background: #fee url(../../images/warn.svg) 0.5rem no-repeat;
-  b: url(/images/x.png), url(./x.png), url(.5x/bg.png);
+  b: url(/images/x.png), url(./x.png);
   c: rgba(0, 0, 0, .5);
 }
 
@@ -660,10 +660,6 @@ Unquoted relative and absolute urls
         (plain_value))
       (declaration
         (property_name)
-        (call_expression
-          (function_name)
-          (arguments
-            (plain_value)))
         (call_expression
           (function_name)
           (arguments
@@ -805,3 +801,222 @@ $u: (a);
     (property_name)
     (parenthesized_value
       (plain_value))))
+
+==============================
+Arithmetic without spaces in parentheses
+==============================
+
+.a {
+  a: (10px/2);
+  b: (1px+2px);
+  c: (10px*2);
+  d: (100%-10px);
+  e: ($a -1);
+  f: (1 +2);
+  g: ($a -$b);
+  h: ($w /$h);
+  @if ($i +1 > 2) {
+    i: j;
+  }
+}
+
+---
+
+(stylesheet
+  (rule_set
+    (selectors
+      (class_selector
+        (class_name)))
+    (block
+      (declaration
+        (property_name)
+        (parenthesized_value
+          (binary_expression
+            (integer_value
+              (unit))
+            (integer_value))))
+      (declaration
+        (property_name)
+        (parenthesized_value
+          (binary_expression
+            (integer_value
+              (unit))
+            (integer_value
+              (unit)))))
+      (declaration
+        (property_name)
+        (parenthesized_value
+          (binary_expression
+            (integer_value
+              (unit))
+            (integer_value))))
+      (declaration
+        (property_name)
+        (parenthesized_value
+          (binary_expression
+            (integer_value
+              (unit))
+            (integer_value
+              (unit)))))
+      (declaration
+        (property_name)
+        (parenthesized_value
+          (binary_expression
+            (variable)
+            (integer_value))))
+      (declaration
+        (property_name)
+        (parenthesized_value
+          (binary_expression
+            (integer_value)
+            (integer_value))))
+      (declaration
+        (property_name)
+        (parenthesized_value
+          (binary_expression
+            (variable)
+            (variable))))
+      (declaration
+        (property_name)
+        (parenthesized_value
+          (binary_expression
+            (variable)
+            (variable))))
+      (if_statement
+        (parenthesized_value
+          (binary_expression
+            (binary_expression
+              (variable)
+              (integer_value))
+            (integer_value)))
+        (block
+          (declaration
+            (property_name)
+            (plain_value)))))))
+
+==============================
+Division, numbers, and comments at the start of call arguments
+==============================
+
+.a {
+  a: percentage(.5/2);
+  b: foo(.5,1/2);
+  c: rgba(0,0,0,.5/2);
+  d: fn(.5/$n);
+  e: foo(/*x*/1);
+  f: foo(/**/$a);
+  g: foo(
+    // c
+    1);
+}
+
+$m: map-merge(
+  // defaults
+  $a, $b);
+
+$x: map.merge(
+  $a, // base map
+  $b
+);
+
+$y: f(
+  // leading note
+  $a
+);
+
+$z: f(/*a*/$x);
+
+---
+
+(stylesheet
+  (rule_set
+    (selectors
+      (class_selector
+        (class_name)))
+    (block
+      (declaration
+        (property_name)
+        (call_expression
+          (function_name)
+          (arguments
+            (binary_expression
+              (float_value)
+              (integer_value)))))
+      (declaration
+        (property_name)
+        (call_expression
+          (function_name)
+          (arguments
+            (float_value)
+            (binary_expression
+              (integer_value)
+              (integer_value)))))
+      (declaration
+        (property_name)
+        (call_expression
+          (function_name)
+          (arguments
+            (integer_value)
+            (integer_value)
+            (integer_value)
+            (binary_expression
+              (float_value)
+              (integer_value)))))
+      (declaration
+        (property_name)
+        (call_expression
+          (function_name)
+          (arguments
+            (float_value)
+            (plain_value))))
+      (declaration
+        (property_name)
+        (call_expression
+          (function_name)
+          (arguments
+            (comment)
+            (integer_value))))
+      (declaration
+        (property_name)
+        (call_expression
+          (function_name)
+          (arguments
+            (comment)
+            (variable))))
+      (declaration
+        (property_name)
+        (call_expression
+          (function_name)
+          (arguments
+            (js_comment)
+            (integer_value))))))
+  (declaration
+    (property_name)
+    (call_expression
+      (function_name)
+      (arguments
+        (js_comment)
+        (variable)
+        (variable))))
+  (declaration
+    (property_name)
+    (call_expression
+      (function_name)
+      (arguments
+        (variable)
+        (js_comment)
+        (variable))))
+  (declaration
+    (property_name)
+    (call_expression
+      (function_name)
+      (arguments
+        (js_comment)
+        (variable))))
+  (declaration
+    (property_name)
+    (call_expression
+      (function_name)
+      (arguments
+        (comment)
+        (variable)))))

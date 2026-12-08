@@ -1,5 +1,6 @@
 #include "tree_sitter/parser.h"
 
+#include <string.h>
 #include <wctype.h>
 
 enum TokenType {
@@ -10,6 +11,7 @@ enum TokenType {
     MAP_KEY,
     SINGLE_QUOTED_MULTILINE_CONTENT,
     DOUBLE_QUOTED_MULTILINE_CONTENT,
+    LIST_SPACE,
 };
 
 static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
@@ -323,6 +325,36 @@ static bool scan_map_key(TSLexer *lexer) {
     return true;
 }
 
+// Whether the lookahead starts the next item of a space-separated list, as `b` does in `(a b)`.
+// An operator character does not, so `($a -1)`, `(1 +2)`, and `($w /$h)` stay arithmetic as they
+// do without the list, and neither does a `.` that does not start a number (`(a...)`), a
+// separator, or a closing parenthesis. A word that is exactly `and` or `or` is an operator too.
+static bool starts_list_item(TSLexer *lexer) {
+    int32_t c = lexer->lookahead;
+    if (c == '.') {
+        advance(lexer);
+        return iswdigit(lexer->lookahead);
+    }
+    if (c == '$' || c == '#' || c == '"' || c == '\'' || c == '(' || c == '&' || c == '\\' ||
+        iswdigit(c)) {
+        return true;
+    }
+    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' || c >= 0x80)) {
+        return false;
+    }
+    char word[4];
+    unsigned length = 0;
+    while (is_name_char(lexer->lookahead) && length < 3) {
+        word[length++] = (char)lexer->lookahead;
+        advance(lexer);
+    }
+    if (is_name_char(lexer->lookahead)) {
+        return true;
+    }
+    word[length] = '\0';
+    return strcmp(word, "and") != 0 && strcmp(word, "or") != 0;
+}
+
 bool tree_sitter_scss_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
     if (valid_symbols[ERROR_RECOVERY]) {
         return false;
@@ -353,6 +385,18 @@ bool tree_sitter_scss_external_scanner_scan(void *payload, TSLexer *lexer, const
             lexer->mark_end(lexer);
             return consume_name_escape(lexer);
         }
+    }
+
+    // The list separator is the whitespace itself, so the token is empty and starts after it. It is
+    // not tried where another token that reads past whitespace is also valid.
+    if (valid_symbols[LIST_SPACE] && iswspace(lexer->lookahead) && !valid_symbols[DESCENDANT_OP] &&
+        !valid_symbols[PSEUDO_CLASS_SELECTOR_COLON] && !valid_symbols[MAP_KEY]) {
+        while (iswspace(lexer->lookahead)) {
+            skip(lexer);
+        }
+        lexer->mark_end(lexer);
+        lexer->result_symbol = LIST_SPACE;
+        return starts_list_item(lexer);
     }
 
     if (iswspace(lexer->lookahead) && valid_symbols[DESCENDANT_OP]) {
