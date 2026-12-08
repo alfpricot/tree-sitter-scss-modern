@@ -21,8 +21,7 @@ one parser.
 
 ### [grammar.js](grammar.js)
 
-The grammar definition. It extends `tree-sitter-css` and declares the two external tokens
-(`_concat` and `_map_key`) that the scanner produces.
+The grammar definition. It extends `tree-sitter-css` and declares the external tokens it adds to the CSS ones, which the scanner produces.
 
 ### [src/](src)
 
