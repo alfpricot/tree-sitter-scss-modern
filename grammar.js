@@ -290,7 +290,8 @@ export default grammar(CSS, {
     function_statement: ($) =>
       seq('@function', field('name', $.identifier), optional($.parameters), $.block),
 
-    parameters: ($) => seq('(', sep1(',', $.parameter), ')'),
+    // `@mixin clearfix()` declares no parameters, the same as leaving out the parentheses.
+    parameters: ($) => seq('(', sep(',', $.parameter), ')'),
 
     parameter: ($) =>
       seq($.variable, optional(choice(seq(':', field('default', $._value)), '...'))),
@@ -365,10 +366,20 @@ export default grammar(CSS, {
         token.immediate('('),
         sep(
           choice(',', ';'),
-          seq(optional(seq(field('name', $.variable), ':')), repeat1($._value), optional('...')),
+          choice(
+            seq(optional(seq(field('name', $.variable), ':')), repeat1($._value), optional('...')),
+            alias($._unquoted_url, $.plain_value),
+          ),
         ),
         ')',
       ),
+
+    // An unquoted relative or absolute path such as `url(../images/x.jpg)` or `url(/x.png)`. A
+    // path that starts with a letter is already a plain value. A `.` followed by a digit starts a
+    // number (`rgba(0, 0, 0, .5)`), so the dot branch reaches past the digit only when the path
+    // runs on to a `/` (`url(.5x/bg.png)`).
+    _unquoted_url: (_) =>
+      token(choice(/\/[^\s'\")]*/, /\.[^\s'\")0-9][^\s'\")]*/, /\.\d[^\s'\")]*\/[^\s'\")]*/)),
 
     call_expression: ($) =>
       seq(alias(choice($.identifier, $.plain_value), $.function_name), $.arguments),
@@ -407,7 +418,18 @@ export default grammar(CSS, {
     // `@content ($args...)` passes a spread through the base rule for a parenthesized value.
     parenthesized_value: ($) => seq('(', $._value, optional('...'), ')'),
 
-    list_value: ($) => seq('(', sep2(',', $._value), ')'),
+    // A parenthesized list: comma-separated, space-separated (`(16 9)`), or both (`(a b, c d)`),
+    // with an optional trailing comma. A single value in parentheses with no comma stays a
+    // parenthesized value.
+    list_value: ($) => {
+      const commaTail = seq(',', optional(seq(sep1(',', repeat1($._value)), optional(','))));
+      return seq(
+        '(',
+        $._value,
+        choice(seq(repeat1($._value), optional(commaTail)), commaTail),
+        ')',
+      );
+    },
 
     interpolation: ($) => seq('#{', $._value, '}'),
 
@@ -431,7 +453,7 @@ export default grammar(CSS, {
           repeat1(
             seq(
               $._concat,
-              choice($.interpolation, $.identifier, alias(token.immediate('-'), $.identifier)),
+              choice($.interpolation, $.identifier, alias($._name_continuation, $.identifier)),
             ),
           ),
         ),
@@ -440,11 +462,16 @@ export default grammar(CSS, {
           repeat(
             seq(
               $._concat,
-              choice($.interpolation, $.identifier, alias(token.immediate('-'), $.identifier)),
+              choice($.interpolation, $.identifier, alias($._name_continuation, $.identifier)),
             ),
           ),
         ),
       ),
+
+    // Name characters joined to an interpolation that cannot start an identifier on their own: a
+    // lone `-` or a run starting with a digit or `-` and a digit, as in `.m#{$side}-0` or
+    // `.col-#{$n}0`.
+    _name_continuation: (_) => token.immediate(choice('-', /-?[0-9][a-zA-Z0-9_\u0080-\uFFFF-]*/)),
 
     // Strings
 
@@ -503,19 +530,6 @@ export default grammar(CSS, {
  */
 function sep1(separator, rule) {
   return seq(rule, repeat(seq(separator, rule)));
-}
-
-/**
- * Creates a rule to match two or more of the rules separated by `separator`
- *
- * @param {RuleOrLiteral} separator
- *
- * @param {RuleOrLiteral} rules
- *
- * @return {SeqRule}
- */
-function sep2(separator, rules) {
-  return seq(rules, repeat1(seq(separator, rules)));
 }
 
 /**
