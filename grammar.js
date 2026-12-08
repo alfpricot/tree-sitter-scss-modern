@@ -165,8 +165,9 @@ export default grammar(CSS, {
 
     // The base token lets `#` continue a word, so `--a-#{$b}` would swallow the `#` of an
     // interpolation. Here a `#` continues a word only when it is not followed by `{`.
-    // A backslash is only matched as part of an escape, so that `\;` ends at the `;`. One that
-    // starts no escape, before a line break, can only end the word.
+    // A backslash is matched as part of an escape, so that in `c\\;` the second backslash belongs
+    // to the first and the `;` still ends the value. One that starts no escape, before a line break,
+    // can only end the word.
     plain_value: (_) => {
       const slash = [/\/[^\*\s,;!{}()\[\]\\]/, new RegExp(String.raw`/${ESCAPE}`)];
       return token(
