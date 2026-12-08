@@ -2133,8 +2133,8 @@
                   {
                     "type": "ALIAS",
                     "content": {
-                      "type": "PATTERN",
-                      "value": "[^\\\\'\\n]+"
+                      "type": "SYMBOL",
+                      "name": "_single_quoted_content"
                     },
                     "named": true,
                     "value": "string_content"
@@ -2147,8 +2147,11 @@
               }
             },
             {
-              "type": "STRING",
-              "value": "'"
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "STRING",
+                "value": "'"
+              }
             }
           ]
         },
@@ -2167,8 +2170,8 @@
                   {
                     "type": "ALIAS",
                     "content": {
-                      "type": "PATTERN",
-                      "value": "[^\\\\\"\\n]+"
+                      "type": "SYMBOL",
+                      "name": "_double_quoted_content"
                     },
                     "named": true,
                     "value": "string_content"
@@ -2181,15 +2184,18 @@
               }
             },
             {
-              "type": "STRING",
-              "value": "\""
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "STRING",
+                "value": "\""
+              }
             }
           ]
         }
       ]
     },
     "escape_sequence": {
-      "type": "TOKEN",
+      "type": "IMMEDIATE_TOKEN",
       "content": {
         "type": "SEQ",
         "members": [
@@ -2202,11 +2208,15 @@
             "members": [
               {
                 "type": "PATTERN",
-                "value": "[0-9a-fA-F]{1,6}\\s?"
+                "value": "[0-9a-fA-F]{1,6}(\\r\\n|\\s)?"
+              },
+              {
+                "type": "STRING",
+                "value": "\r\n"
               },
               {
                 "type": "PATTERN",
-                "value": "[^0-9a-fA-F\\n\\r]"
+                "value": "[^0-9a-fA-F]"
               }
             ]
           }
@@ -4652,6 +4662,28 @@
           ]
         }
       ]
+    },
+    "_single_quoted_content": {
+      "type": "IMMEDIATE_TOKEN",
+      "content": {
+        "type": "PREC",
+        "value": 1,
+        "content": {
+          "type": "PATTERN",
+          "value": "[^\\\\'\\n]+"
+        }
+      }
+    },
+    "_double_quoted_content": {
+      "type": "IMMEDIATE_TOKEN",
+      "content": {
+        "type": "PREC",
+        "value": 1,
+        "content": {
+          "type": "PATTERN",
+          "value": "[^\\\\\"\\n]+"
+        }
+      }
     },
     "variable": {
       "type": "TOKEN",

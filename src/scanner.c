@@ -40,6 +40,13 @@ static void skip_string(TSLexer *lexer) {
     while (lexer->lookahead != quote && lexer->lookahead != '\n' && !lexer->eof(lexer)) {
         if (lexer->lookahead == '\\') {
             advance(lexer);
+            // A backslash before CRLF continues the line, so both characters belong to the escape.
+            if (lexer->lookahead == '\r') {
+                advance(lexer);
+                if (lexer->lookahead != '\n') {
+                    continue;
+                }
+            }
             if (lexer->eof(lexer)) {
                 return;
             }

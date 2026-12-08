@@ -44,4 +44,37 @@ mod tests {
             .set_language(&super::LANGUAGE.into())
             .expect("Error loading SCSS parser");
     }
+
+    // These live here rather than in the corpus because `.gitattributes` normalizes the corpus
+    // files to LF, which would silently rewrite a CRLF case.
+    fn has_error(code: &str) -> bool {
+        let mut parser = tree_sitter::Parser::new();
+        parser
+            .set_language(&super::LANGUAGE.into())
+            .expect("Error loading SCSS parser");
+        parser.parse(code, None).unwrap().root_node().has_error()
+    }
+
+    #[test]
+    fn test_string_line_continuations() {
+        for line_break in ["\n", "\r\n", "\r", "\x0c"] {
+            for quote in ['"', '\''] {
+                // The `b:c` declaration also exercises the scanner's lookahead past the string.
+                for code in [
+                    format!("a {{ b: {quote}x\\{line_break}y{quote}; }}"),
+                    format!("a {{ b:c {quote}x\\{line_break}{{y{quote}; }}"),
+                    format!("a {{ b: {quote}\\41{line_break}y{quote}; }}"),
+                ] {
+                    assert!(!has_error(&code), "{code:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_unescaped_line_break_in_string_is_an_error() {
+        assert!(has_error("a { b: \"x\ny\"; }"));
+        assert!(has_error("a { b: \"x\n\"; }"));
+        assert!(has_error("a { b: \"x\r\n\"; }"));
+    }
 }

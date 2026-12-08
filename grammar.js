@@ -412,6 +412,34 @@ export default grammar(CSS, {
         ),
       ),
 
+    // Strings
+
+    // Every token after the opening quote is immediate, so no whitespace or comment can be skipped
+    // inside a string: an unescaped line break stays an error, and `'/*'` does not open a comment.
+    string_value: ($) =>
+      choice(
+        seq(
+          "'",
+          repeat(choice(alias($._single_quoted_content, $.string_content), $.escape_sequence)),
+          token.immediate("'"),
+        ),
+        seq(
+          '"',
+          repeat(choice(alias($._double_quoted_content, $.string_content), $.escape_sequence)),
+          token.immediate('"'),
+        ),
+      ),
+
+    // The lexical precedence keeps a `/*` inside a string from being read as a comment.
+    _single_quoted_content: (_) => token.immediate(prec(1, /[^\\'\n]+/)),
+
+    _double_quoted_content: (_) => token.immediate(prec(1, /[^\\"\n]+/)),
+
+    // A backslash before a line break (LF, CRLF, CR, or form feed) continues the string. A CRLF
+    // counts as one line break, also where it ends a hexadecimal escape.
+    escape_sequence: (_) =>
+      token.immediate(seq('\\', choice(/[0-9a-fA-F]{1,6}(\r\n|\s)?/, '\r\n', /[^0-9a-fA-F]/))),
+
     // Higher lexical precedence than `plain_value`, which also matches `ns.$name`.
     variable: (_) => token(prec(2, VARIABLE)),
   },

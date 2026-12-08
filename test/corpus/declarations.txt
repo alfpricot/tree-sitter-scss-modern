@@ -547,3 +547,78 @@ div {
       (declaration
         (property_name)
         (integer_value)))))
+
+==========================================
+Line continuations in strings
+==========================================
+
+a[b="x\
+y"] {
+  c: "x\
+y";
+  d: '\
+';
+  e:f "x\
+{y";
+}
+
+---
+
+(stylesheet
+  (rule_set
+    (selectors
+      (attribute_selector
+        (tag_name)
+        (attribute_name)
+        (string_value
+          (string_content)
+          (escape_sequence)
+          (string_content))))
+    (block
+      (declaration
+        (property_name)
+        (string_value
+          (string_content)
+          (escape_sequence)
+          (string_content)))
+      (declaration
+        (property_name)
+        (string_value
+          (escape_sequence)))
+      (declaration
+        (property_name)
+        (plain_value)
+        (string_value
+          (string_content)
+          (escape_sequence)
+          (string_content))))))
+
+==========================================
+Comment markers inside strings
+==========================================
+
+a {
+  b: '/*';
+  c: '*/';
+  d: "// e";
+}
+
+---
+
+(stylesheet
+  (rule_set
+    (selectors
+      (tag_name))
+    (block
+      (declaration
+        (property_name)
+        (string_value
+          (string_content)))
+      (declaration
+        (property_name)
+        (string_value
+          (string_content)))
+      (declaration
+        (property_name)
+        (string_value
+          (string_content))))))
