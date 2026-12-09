@@ -367,3 +367,61 @@ html {
               (class_name))
             (nesting_selector)))
         (block)))))
+
+==============================
+Name characters after an interpolation in a selector
+==============================
+
+.border-top#{$infix}-0 {
+  border-top-width: 0;
+}
+
+.m#{$side}-#{$size} {
+  margin: 0;
+}
+
+.col-#{$n}0 {
+  a: b;
+}
+
+---
+
+(stylesheet
+  (rule_set
+    (selectors
+      (class_selector
+        (class_name
+          (identifier)
+          (interpolation
+            (variable))
+          (identifier))))
+    (block
+      (declaration
+        (property_name)
+        (integer_value))))
+  (rule_set
+    (selectors
+      (class_selector
+        (class_name
+          (identifier)
+          (interpolation
+            (variable))
+          (identifier)
+          (interpolation
+            (variable)))))
+    (block
+      (declaration
+        (property_name)
+        (integer_value))))
+  (rule_set
+    (selectors
+      (class_selector
+        (class_name
+          (identifier)
+          (interpolation
+            (variable))
+          (identifier))))
+    (block
+      (declaration
+        (property_name)
+        (plain_value)))))
