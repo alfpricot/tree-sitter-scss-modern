@@ -6,7 +6,7 @@
 # is exactly what release.yml publishes.
 kind = "app"
 manager = "cargo"
-# release.yml publishes to crates.io and npm and creates the GitHub Release
+# release.yml publishes every package and creates the GitHub Release
 # itself, so gala stops after the tag and the dev sync.
 publish = false
 githubRelease = false
