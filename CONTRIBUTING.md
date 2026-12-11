@@ -16,7 +16,11 @@ npx --no-install tree-sitter generate
 cargo build
 ```
 
-You need Node.js 24 or newer (CI and `.nvmrc` use 26) and Rust 1.90 or newer: the crate builds with 1.85, its declared `rust-version`, but `cargo test` and `cargo clippy --all-targets` also build the `tree-sitter` dev-dependency, which needs 1.90. The exact tree-sitter CLI version is declared in `package.json` and resolved by `package-lock.json`; CI uses the same lockfile. `--ignore-scripts` skips the CLI's binary download, so `npm rebuild tree-sitter-cli` fetches it. The generated parser (`src/parser.c`, `src/grammar.json`, and `src/node-types.json`) is committed. Regenerate it and commit the diff after every `grammar.js` change. On Windows without MSVC, set `CC` and `CXX` to an installed GCC-compatible toolchain (for example `CC=gcc CXX=g++`). Go 1.26 or newer (with cgo, so a C compiler) and Python 3.11 or newer are needed only when you touch the Go binding, the Python binding, or the parser they build from.
+You need Node.js 24 or newer (CI and `.nvmrc` use 26) and Rust 1.90 or newer. The crate builds with 1.85, its declared `rust-version`, but `cargo test` and `cargo clippy --all-targets` also build the `tree-sitter` dev-dependency, which needs 1.90. Go 1.26 or newer (with cgo, so a C compiler) and Python 3.11 or newer are needed only when you touch the Go binding, the Python binding, or the parser they build from.
+
+The exact tree-sitter CLI version is declared in `package.json` and resolved by `package-lock.json`; CI uses the same lockfile. `--ignore-scripts` skips the CLI's binary download, so `npm rebuild tree-sitter-cli` fetches it.
+
+The generated parser (`src/parser.c`, `src/grammar.json`, and `src/node-types.json`) is committed. Regenerate it and commit the diff after every `grammar.js` change. On Windows without MSVC, set `CC` and `CXX` to an installed GCC-compatible toolchain (for example `CC=gcc CXX=g++`).
 
 ## Validation before a pull request
 
@@ -28,8 +32,6 @@ node test/generate-node-kinds.mjs
 npm run lint
 npm run format:check
 node --test tools/*.test.mjs
-node tools/release-policy.mjs versions
-node tools/package-check.mjs
 npx --no-install tree-sitter test
 npx --no-install tree-sitter parse examples/*.scss
 cargo fmt --all --check
@@ -51,9 +53,10 @@ pytest bindings/python/tests
 - Every file in `examples/` must parse with no `ERROR`, `MISSING`, or zero-width node.
 - `npm run lint` also type-checks `tools/` and `bindings/node/` with `tsc`. `npm test` needs a full `npm ci` so the native addon is built.
 - `npm run format` applies formatting; the generated parser under `src/` is excluded.
-- CI also compiles `src/scanner.c` with `-Wall -Wextra -Wpedantic -Werror`, fuzzes the parser with `npx --no-install tree-sitter fuzz` when the scanner changes (the command exits 0 even when a case fails, so read its summary for `failed fuzzing`), and, when a path the crate builds from changes, builds the crate with Rust 1.85, its declared `rust-version`.
-- CI runs the version, package-contents, and prebuild checks through the shared actions in [alfpricot/tree-sitter-tools](https://github.com/alfpricot/tree-sitter-tools). The copies in `tools/` are only for local checks and for release re-runs of tags cut before the move to those actions.
-- `node test/parse-rate.mjs <directory>` lists the `.scss` files under a directory whose tree contains an error, which is useful for checking a change against a larger body of stylesheets.
+- CI also compiles `src/scanner.c` with `-Wall -Wextra -Wpedantic -Werror`. When a path the crate builds from changes, it builds the crate with Rust 1.85, its declared `rust-version`.
+- When the scanner or `verify.yml` changes, CI fuzzes the parser with `npx --no-install tree-sitter fuzz`. The command exits 0 even when a case fails, so read its summary for `failed fuzzing`.
+- CI runs the version, package-contents, and prebuild checks through the shared actions in [alfpricot/tree-sitter-tools](https://github.com/alfpricot/tree-sitter-tools). The copies in `tools/` are only for local checks (`node tools/release-policy.mjs versions` and `node tools/package-check.mjs`) and for release re-runs of tags cut before the move to those actions.
+- `node test/parse-rate.mjs <directory>` lists the `.scss` files under a directory whose tree contains an `ERROR`, `MISSING`, or zero-width node, which is useful for checking a change against a larger body of stylesheets.
 
 CI also validates the pull request title, scans for secrets, and lints the workflow and YAML files.
 
@@ -70,6 +73,6 @@ Releases are cut by gala from the Conventional Commit history when `dev` is prom
 
 - Two environments, `release` and `publish`.
 - The `RELEASE_DEPLOY_KEY` secret in the `release` environment (not at repository level), with a matching write deploy key that is a bypass actor on the `main` and `dev` rulesets and the `v*` tag ruleset. The `Gala release` workflow runs in that environment and passes the key only to the step that runs gala.
-- A trusted publisher on crates.io for `tree-sitter-scss-modern` and on npm for `tree-sitter-scss-modern`, each naming this repository, the workflow file `release.yml`, and the environment `publish`. The `Release` workflow exchanges the job's OIDC token for short-lived publish credentials, so the current workflow uses no `CARGO_REGISTRY_TOKEN` or `NPM_TOKEN` secret. Keep both secrets anyway while a tag cut before this setup might need a release re-run: such a re-run runs that tag's own `release.yml`, which still reads them. GitHub Packages uses the workflow's own token.
+- A trusted publisher on crates.io for `tree-sitter-scss-modern` and on npm for `tree-sitter-scss-modern`, each naming this repository, the workflow file `release.yml`, and the environment `publish`. The `Release` workflow exchanges the job's OIDC token for short-lived publish credentials, so the current workflow uses no `CARGO_REGISTRY_TOKEN` or `NPM_TOKEN` secret. Neither secret is set. The `release.yml` of every tag up to v0.3.3 reads both, so add them back before re-running one of those releases. GitHub Packages uses the workflow's own token.
 - A pending trusted publisher on PyPI for `tree-sitter-scss-modern`, naming this repository, the workflow `release.yml`, and the environment `publish` (PyPI accepts a pending publisher for a project that does not exist yet), then the repository variable `PUBLISH_PYPI` set to `true`. Until it is `true`, a release builds the wheels and sdist but publishes nothing to PyPI.
 - Go needs no setup: the module is read from the release tags.
