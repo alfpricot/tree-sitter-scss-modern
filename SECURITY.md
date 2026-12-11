@@ -11,7 +11,7 @@ input, or a minimized version, and which binding you used (Rust or Node.js).
 
 ## Scope
 
-This policy covers the grammar, the external scanner, and the Rust and Node.js bindings in this
+This policy covers the grammar, the external scanner, and the Rust, Node.js, Python, and Go bindings in this
 repository. A defect in the tree-sitter runtime or CLI belongs to the
 [tree-sitter project](https://github.com/tree-sitter/tree-sitter); a defect that also exists in the
 upstream grammar belongs to
