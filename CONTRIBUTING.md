@@ -54,7 +54,7 @@ pytest bindings/python/tests
 - `npm run lint` also type-checks `tools/` and `bindings/node/` with `tsc`. `npm test` needs a full `npm ci` so the native addon is built.
 - `npm run format` applies formatting; the generated parser under `src/` is excluded.
 - CI also compiles `src/scanner.c` with `-Wall -Wextra -Wpedantic -Werror`. When a path the crate builds from changes, it builds the crate with Rust 1.85, its declared `rust-version`.
-- When the scanner changes, CI fuzzes the parser with `npx --no-install tree-sitter fuzz`. The command exits 0 even when a case fails, so read its summary for `failed fuzzing`.
+- When the scanner or `verify.yml` changes, CI fuzzes the parser with `npx --no-install tree-sitter fuzz`. The command exits 0 even when a case fails, so read its summary for `failed fuzzing`.
 - CI runs the version, package-contents, and prebuild checks through the shared actions in [alfpricot/tree-sitter-tools](https://github.com/alfpricot/tree-sitter-tools). The copies in `tools/` are only for local checks (`node tools/release-policy.mjs versions` and `node tools/package-check.mjs`) and for release re-runs of tags cut before the move to those actions.
 - `node test/parse-rate.mjs <directory>` lists the `.scss` files under a directory whose tree contains an `ERROR`, `MISSING`, or zero-width node, which is useful for checking a change against a larger body of stylesheets.
 
