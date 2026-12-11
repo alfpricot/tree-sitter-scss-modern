@@ -7,11 +7,11 @@ repository, so contact the maintainer, [@alfpricot](https://github.com/alfpricot
 GitHub profile, and include what you found, how to reproduce it, and the impact you expect.
 
 A parser crash or hang on some input that has no wider impact can go in a normal GitHub issue: include the
-input, or a minimized version, and which binding you used (Rust or Node.js).
+input, or a minimized version, and which binding you used (Rust, Node.js, Python, or Go).
 
 ## Scope
 
-This policy covers the grammar, the external scanner, and the Rust and Node.js bindings in this
+This policy covers the grammar, the external scanner, and the Rust, Node.js, Python, and Go bindings in this
 repository. A defect in the tree-sitter runtime or CLI belongs to the
 [tree-sitter project](https://github.com/tree-sitter/tree-sitter); a defect that also exists in the
 upstream grammar belongs to

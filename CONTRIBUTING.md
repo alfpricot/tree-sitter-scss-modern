@@ -1,6 +1,6 @@
 # Contributing to tree-sitter-scss-modern
 
-A tree-sitter grammar for current SCSS syntax, with Rust and Node.js bindings.
+A tree-sitter grammar for current SCSS syntax, with Rust, Node.js, Python, and Go bindings.
 
 ## Before you start
 
@@ -16,7 +16,7 @@ npx --no-install tree-sitter generate
 cargo build
 ```
 
-You need Node.js 24 or newer (CI and `.nvmrc` use 26) and Rust 1.90 or newer: the crate builds with 1.85, its declared `rust-version`, but `cargo test` and `cargo clippy --all-targets` also build the `tree-sitter` dev-dependency, which needs 1.90. The exact tree-sitter CLI version is declared in `package.json` and resolved by `package-lock.json`; CI uses the same lockfile. `--ignore-scripts` skips the CLI's binary download, so `npm rebuild tree-sitter-cli` fetches it. The generated parser (`src/parser.c`, `src/grammar.json`, and `src/node-types.json`) is committed. Regenerate it and commit the diff after every `grammar.js` change. On Windows without MSVC, set `CC` and `CXX` to an installed GCC-compatible toolchain (for example `CC=gcc CXX=g++`).
+You need Node.js 24 or newer (CI and `.nvmrc` use 26) and Rust 1.90 or newer: the crate builds with 1.85, its declared `rust-version`, but `cargo test` and `cargo clippy --all-targets` also build the `tree-sitter` dev-dependency, which needs 1.90. The exact tree-sitter CLI version is declared in `package.json` and resolved by `package-lock.json`; CI uses the same lockfile. `--ignore-scripts` skips the CLI's binary download, so `npm rebuild tree-sitter-cli` fetches it. The generated parser (`src/parser.c`, `src/grammar.json`, and `src/node-types.json`) is committed. Regenerate it and commit the diff after every `grammar.js` change. On Windows without MSVC, set `CC` and `CXX` to an installed GCC-compatible toolchain (for example `CC=gcc CXX=g++`). Go 1.26 or newer (with cgo, so a C compiler) and Python 3.11 or newer are needed only when you touch the Go binding, the Python binding, or the parser they build from.
 
 ## Validation before a pull request
 
@@ -36,6 +36,14 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace
 npm test
+go test ./bindings/go
+```
+
+For the Python binding, in a virtual environment:
+
+```sh
+pip install . pytest "tree-sitter~=0.25"
+pytest bindings/python/tests
 ```
 
 - The workflow fails when `tree-sitter generate` or `node test/generate-node-kinds.mjs` leaves a diff, so commit `src/parser.c`, `src/grammar.json`, `src/node-types.json`, and `test/node-kinds.txt` with the grammar change.
@@ -58,8 +66,10 @@ CI also validates the pull request title, scans for secrets, and lints the workf
 
 ## Releases
 
-Releases are cut by gala from the Conventional Commit history when `dev` is promoted to `main`; do not bump versions or edit `CHANGELOG.md` by hand. The version lives in `Cargo.toml`, `package.json`, and `tree-sitter.json`, and a release bumps all three and regenerates the parser in the release commit. Publishing needs this repository setup, which must be in place before the next promotion to `main`:
+Releases are cut by gala from the Conventional Commit history when `dev` is promoted to `main`; do not bump versions or edit `CHANGELOG.md` by hand. The version lives in `Cargo.toml`, `package.json`, `tree-sitter.json`, and `pyproject.toml`, and a release bumps all of them and regenerates the parser in the release commit. Publishing needs this repository setup, which must be in place before the next promotion to `main`:
 
 - Two environments, `release` and `publish`.
 - The `RELEASE_DEPLOY_KEY` secret in the `release` environment (not at repository level), with a matching write deploy key that is a bypass actor on the `main` and `dev` rulesets and the `v*` tag ruleset. The `Gala release` workflow runs in that environment and passes the key only to the step that runs gala.
 - A trusted publisher on crates.io for `tree-sitter-scss-modern` and on npm for `tree-sitter-scss-modern`, each naming this repository, the workflow file `release.yml`, and the environment `publish`. The `Release` workflow exchanges the job's OIDC token for short-lived publish credentials, so the current workflow uses no `CARGO_REGISTRY_TOKEN` or `NPM_TOKEN` secret. Keep both secrets anyway while a tag cut before this setup might need a release re-run: such a re-run runs that tag's own `release.yml`, which still reads them. GitHub Packages uses the workflow's own token.
+- A pending trusted publisher on PyPI for `tree-sitter-scss-modern`, naming this repository, the workflow `release.yml`, and the environment `publish` (PyPI accepts a pending publisher for a project that does not exist yet), then the repository variable `PUBLISH_PYPI` set to `true`. Until it is `true`, a release builds the wheels and sdist but publishes nothing to PyPI.
+- Go needs no setup: the module is read from the release tags.
