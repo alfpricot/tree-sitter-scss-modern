@@ -16,7 +16,7 @@ npx --no-install tree-sitter generate
 cargo build
 ```
 
-You need Node.js 24 or newer (CI and `.nvmrc` use 26) and Rust 1.85 or newer. The exact tree-sitter CLI version is declared in `package.json` and resolved by `package-lock.json`; CI uses the same lockfile. `--ignore-scripts` skips the CLI's binary download, so `npm rebuild tree-sitter-cli` fetches it. The generated parser (`src/parser.c`, `src/grammar.json`, and `src/node-types.json`) is committed. Regenerate it and commit the diff after every `grammar.js` change. On Windows without MSVC, set `CC` and `CXX` to an installed GCC-compatible toolchain (for example `CC=gcc CXX=g++`).
+You need Node.js 24 or newer (CI and `.nvmrc` use 26) and Rust 1.90 or newer: the crate builds with 1.85, its declared `rust-version`, but `cargo test` and `cargo clippy --all-targets` also build the `tree-sitter` dev-dependency, which needs 1.90. The exact tree-sitter CLI version is declared in `package.json` and resolved by `package-lock.json`; CI uses the same lockfile. `--ignore-scripts` skips the CLI's binary download, so `npm rebuild tree-sitter-cli` fetches it. The generated parser (`src/parser.c`, `src/grammar.json`, and `src/node-types.json`) is committed. Regenerate it and commit the diff after every `grammar.js` change. On Windows without MSVC, set `CC` and `CXX` to an installed GCC-compatible toolchain (for example `CC=gcc CXX=g++`).
 
 ## Validation before a pull request
 

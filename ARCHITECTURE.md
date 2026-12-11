@@ -96,7 +96,7 @@ Feature work lands on `dev`; `main` is the release branch. Nothing is deployed b
 | `bindings/rust/` | Rust crate source and build script |
 | `bindings/node/` | Node.js native addon, entry point, and tests |
 | `test/` | Corpus tests, the node-kind snapshot, and the parse-rate script |
-| `tools/` | Release policy, package-content, and prebuild scripts, kept for release re-runs of older tags and for local checks |
+| `tools/` | Release policy and package-content scripts, kept for release re-runs of older tags and for local checks |
 | `examples/` | Stylesheets CI must parse without errors |
 | `.github/workflows/` | Verify, fuzz, release, and maintenance workflows |
 | `.gala.toml` | gala release settings |
