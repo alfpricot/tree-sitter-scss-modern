@@ -2,13 +2,11 @@
 
 [![Verify](https://github.com/alfpricot/tree-sitter-scss-modern/actions/workflows/verify.yml/badge.svg?branch=dev)](https://github.com/alfpricot/tree-sitter-scss-modern/actions/workflows/verify.yml)
 [![crates.io](https://img.shields.io/crates/v/tree-sitter-scss-modern)](https://crates.io/crates/tree-sitter-scss-modern)
+[![npm](https://img.shields.io/npm/v/tree-sitter-scss-modern)](https://www.npmjs.com/package/tree-sitter-scss-modern)
 
 A [tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for current SCSS syntax.
 
-This project is a maintained fork of
-[`tree-sitter-grammars/tree-sitter-scss`](https://github.com/tree-sitter-grammars/tree-sitter-scss), licensed
-under MIT. It adds the Sass module system (`@use` and `@forward` options), maps, variable flags, boolean
-operators, and other current syntax the original does not parse, keeping the original's node kinds.
+This project is a maintained fork of [`tree-sitter-grammars/tree-sitter-scss`](https://github.com/tree-sitter-grammars/tree-sitter-scss), licensed under MIT. It adds the Sass module system (`@use` and `@forward` options), maps, variable flags, boolean operators, and other current syntax the original does not parse, keeping the original's node kinds.
 
 ## Installation
 
@@ -26,11 +24,24 @@ npm install tree-sitter-scss-modern
 
 A GitHub Packages copy is also published as `@alfpricot/tree-sitter-scss-modern`.
 
+For Python (3.11 or later), install the package with its optional extra `core`, which pulls in `tree-sitter~=0.25`. The package is published to PyPI from the first release with PyPI publishing enabled; until then, install from a checkout with `pip install .`.
+
+```sh
+pip install "tree-sitter-scss-modern[core]"
+```
+
+For Go, add the module with `go get`. Go reads modules straight from the repository tags, so this works once a release tag contains `go.mod` (the next release after the Go binding was added):
+
+```sh
+go get github.com/alfpricot/tree-sitter-scss-modern@latest
+```
+
 ### Requirements
 
 - Rust 1.85 or later (`rust-version` in `Cargo.toml`) for the Rust binding.
-- Releases ship prebuilt native addons for Linux and Windows, so an npm install there needs no C
-  toolchain. On any other platform, `node-gyp` builds the addon from source and needs a C compiler.
+- Node.js 24 or later for the Node.js binding. Releases ship prebuilt native addons for 64-bit Linux and Windows, so an npm install there needs no C toolchain. On any other platform, `node-gyp` builds the addon from source and needs a C compiler.
+- Python 3.11 or later for the Python binding. Releases build abi3 wheels for 64-bit Linux and Windows; elsewhere, pip builds from the sdist and needs a C compiler.
+- Go 1.26 or later and cgo (a C compiler) for the Go binding.
 
 ## Usage
 
@@ -44,7 +55,7 @@ parser
     .expect("Error loading current SCSS syntax parser");
 ```
 
-or from Node.js:
+from Node.js:
 
 ```js
 import Parser from 'tree-sitter';
@@ -54,7 +65,30 @@ const parser = new Parser();
 parser.setLanguage(Language);
 ```
 
-The package also ships `queries/highlights.scm` for syntax highlighting.
+from Python:
+
+```python
+import tree_sitter_scss_modern as grammar
+from tree_sitter import Language, Parser
+
+parser = Parser(Language(grammar.language()))
+tree = parser.parse(b"a { color: red; }")
+```
+
+or from Go:
+
+```go
+import (
+	tree_sitter "github.com/tree-sitter/go-tree-sitter"
+	tree_sitter_scss "github.com/alfpricot/tree-sitter-scss-modern/bindings/go"
+)
+
+parser := tree_sitter.NewParser()
+defer parser.Close()
+parser.SetLanguage(tree_sitter.NewLanguage(tree_sitter_scss.Language()))
+```
+
+The packages also ship `queries/highlights.scm` for syntax highlighting. The Rust crate, the Node.js package, and the Python module expose it as `HIGHLIGHTS_QUERY`. In Python it sits next to `language()`, which returns a capsule for `tree_sitter.Language`.
 
 ## CSS base grammar
 
@@ -65,9 +99,7 @@ The CSS rules come from `tree-sitter-css` 0.25.0. If you are upgrading from a re
 
 ## How to contribute
 
-Branch from `dev` and open the pull request against `dev`. Regenerate the committed parser after every
-`grammar.js` change and add a corpus test for it. [CONTRIBUTING.md](CONTRIBUTING.md) lists the build,
-test, and lint commands, and [ARCHITECTURE.md](ARCHITECTURE.md) describes how the pieces fit together.
+Branch from `dev` and open the pull request against `dev`. Regenerate the committed parser after every `grammar.js` change and add a corpus test for it. [CONTRIBUTING.md](CONTRIBUTING.md) lists the build, test, and lint commands, and [ARCHITECTURE.md](ARCHITECTURE.md) describes how the pieces fit together.
 
 ## License
 

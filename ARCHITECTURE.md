@@ -1,21 +1,10 @@
 # tree-sitter-scss-modern architecture
 
-tree-sitter-scss-modern is a [tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for current
-SCSS syntax. It is a fork of `tree-sitter-grammars/tree-sitter-scss` that adds the Sass module system
-(`@use` and `@forward` options), maps, variable flags, boolean operators, and other syntax the original
-does not parse, while keeping the original's node kinds so existing queries keep working.
+tree-sitter-scss-modern is a [tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for current SCSS syntax. It is a fork of `tree-sitter-grammars/tree-sitter-scss` that adds the Sass module system (`@use` and `@forward` options), maps, variable flags, boolean operators, and other syntax the original does not parse, while keeping the original's node kinds so existing queries keep working.
 
-The grammar is written in `grammar.js` as an extension of the `tree-sitter-css` grammar. `tree-sitter
-generate` turns it into a C parser that is committed to the repository, so a consumer builds the parser
-without installing the tree-sitter CLI. The Rust crate and the Node.js package are thin wrappers around that
-one parser.
+The grammar is written in `grammar.js` as an extension of the `tree-sitter-css` grammar. `tree-sitter generate` turns it into a C parser that is committed to the repository, so a consumer builds the parser without installing the tree-sitter CLI. The Rust crate, the Node.js package, the Python package, and the Go module are thin wrappers around that one parser.
 
-## What tree-sitter-scss-modern is not
-
-- Not a Sass compiler or formatter: it produces a syntax tree and does not evaluate stylesheets.
-- Not a replacement for the tree-sitter runtime: consumers bring their own `tree-sitter` package or crate.
-- Not a separate node-kind vocabulary: node kinds and field names stay compatible with the upstream SCSS
-  grammar, and `test/node-kinds.txt` records them so a change is visible in review.
+The project owns the grammar, the external scanner, the highlight query, and the four bindings, and its output is a syntax tree. Evaluating or formatting stylesheets is left to a Sass compiler or formatter, and consumers bring their own tree-sitter runtime (the `tree-sitter` package, crate, or module). Node kinds and field names stay compatible with the upstream SCSS grammar, and `test/node-kinds.txt` records them so a change is visible in review.
 
 ## Major components
 
@@ -25,13 +14,11 @@ The grammar definition. It extends `tree-sitter-css` and declares the external t
 
 ### [src/](src)
 
-The generated parser (`parser.c`, `grammar.json`, `node-types.json`), committed so the bindings build
-without the CLI, and `scanner.c`, the external scanner for the tokens the grammar cannot express alone.
-Never edit the generated files by hand; regenerate them from `grammar.js`.
+The generated parser (`parser.c`, `grammar.json`, `node-types.json`), committed so the bindings build without the CLI, and `scanner.c`, the external scanner for the tokens the grammar cannot express alone. Never edit the generated files by hand; regenerate them from `grammar.js`.
 
 ### [queries/](queries)
 
-`highlights.scm`, the syntax-highlighting query that ships in both packages.
+`highlights.scm`, the syntax-highlighting query that ships in every binding. The Rust crate, the Node.js package, and the Python module expose it as `HIGHLIGHTS_QUERY`.
 
 ### [bindings/rust](bindings/rust)
 
@@ -39,21 +26,25 @@ The Rust crate: `lib.rs` exposes `LANGUAGE`, and `build.rs` compiles `src/parser
 
 ### [bindings/node](bindings/node)
 
-The Node.js package: `binding.cc` is the native addon, `index.js` and `index.d.ts` are its entry point and
-types, and `binding_test.js` and `queries_test.js` are its tests. `binding.gyp` at the root builds it, and
-`node-gyp-build` prefers a matching prebuilt addon over a source build.
+The Node.js package: `binding.cc` is the native addon, `index.js` and `index.d.ts` are its entry point and types, and `binding_test.js` and `queries_test.js` are its tests. `binding.gyp` at the root builds it, and `node-gyp-build` prefers a matching prebuilt addon over a source build.
+
+### [bindings/python](bindings/python)
+
+The Python package: a C extension (`binding.c`) built from `src/parser.c` and `src/scanner.c`, wrapped by the `tree_sitter_scss_modern` module. The module's `language()` returns a capsule for `tree_sitter.Language`, and it has one attribute per query file, such as `HIGHLIGHTS_QUERY`. `__init__.pyi` and `py.typed` carry its types, and `tests/test_binding.py` tests it. `pyproject.toml` and `setup.py` at the root build it, as abi3 wheels for CPython 3.11 and later.
+
+### [bindings/go](bindings/go)
+
+The Go package `tree_sitter_scss`, in the module declared by `go.mod` at the root. `binding.go` compiles the parser and scanner through cgo and exposes `Language()`, a pointer for `tree_sitter.NewLanguage` from `go-tree-sitter`, and `binding_test.go` tests it. Go reads the module straight from the repository tags, so it has no publish step.
 
 ### [test/](test)
 
-`corpus/` holds the tree assertions that `tree-sitter test` runs. `node-kinds.txt` is the committed
-node-kind snapshot, regenerated by `generate-node-kinds.mjs`. `parse-rate.mjs` parses a directory of
-stylesheets and reports files whose tree contains an error.
+`corpus/` holds the tree assertions that `tree-sitter test` runs, and `highlight/` the highlight query tests it runs with them. `node-kinds.txt` is the committed node-kind snapshot, regenerated by `generate-node-kinds.mjs`. `parse-rate.mjs` parses a directory of stylesheets and reports the files whose tree contains an `ERROR`, `MISSING`, or zero-width node.
 
 ### [tools/](tools)
 
-Scripts the release workflow runs: `release-policy.mjs` validates that a tag matches the version in
-`Cargo.toml`, `package.json`, and `tree-sitter.json`, and `package-check.mjs` checks the contents of
-the packed packages. `release-policy.test.mjs` tests the policy script.
+`release-policy.mjs` validates that a tag matches the version in `Cargo.toml`, `package.json`, `tree-sitter.json`, and `pyproject.toml`, and `package-check.mjs` checks the contents of the packed packages; `release-policy.test.mjs` tests the first. CI no longer calls these two scripts, though Verify still runs that test. Verify and Release call the same checks from the shared composite actions in [alfpricot/tree-sitter-tools](https://github.com/alfpricot/tree-sitter-tools).
+
+The scripts stay for two reasons. A release re-run of a tag cut before the move to the shared actions runs that tag's own `release.yml`, which reads them from `main`, and they can be run locally. Delete them once no such tag can need a re-run.
 
 ### [examples/](examples)
 
@@ -63,30 +54,73 @@ Stylesheets that CI parses to prove the grammar produces no `ERROR`, `MISSING`, 
 
 The grammar has no runtime dependencies on outside services. At build and release time it touches these:
 
-- **crates.io, the public npm registry, and GitHub Packages** receive the published crate and packages
-  (`.github/workflows/release.yml`). GitHub Packages publishes the npm package scoped to the repository
-  owner, in its own checkout.
-- **GitHub Releases** receive a WebAssembly build for `web-tree-sitter` consumers, plus
-  `test/node-kinds.txt` and `versions.json`.
+- **crates.io, the public npm registry, PyPI, and GitHub Packages** receive the published crate and packages (`.github/workflows/release.yml`). GitHub Packages publishes the npm package scoped to the repository owner, in its own checkout. PyPI publishing stays off until the repository variable `PUBLISH_PYPI` is `true`.
+- **GitHub Releases** receive a WebAssembly build for `web-tree-sitter` consumers, plus `test/node-kinds.txt` and `versions.json`.
 
-A consumer's data flow is: source text, then the `tree-sitter` runtime loads the language from this
-package, then the parser and external scanner produce a syntax tree, then the consumer's queries read it.
+A consumer's data flow is: source text, then the `tree-sitter` runtime loads the language from this package, then the parser and external scanner produce a syntax tree, then the consumer's queries read it.
 
 ## Build, test, release, and deploy
 
-- **`verify.yml`** (`Verify`) runs on pull requests, on pushes to `dev` and `main`, and on demand. It
-  regenerates the parser and fails on any difference in the generated files or `test/node-kinds.txt`, lints
-  and format-checks the JavaScript, runs the corpus tests, parses every example, builds and tests the Rust
-  and Node.js bindings, checks the packed package contents, validates the pull request title, scans for
-  secrets, and lints workflow files. An aggregate job reports one `Verify` status for branch rules.
-- **`gala-release.yml`** runs on pushes to `main`. gala (configured in `.gala.toml`) computes the next
-  version from Conventional Commits, bumps it in `Cargo.toml`, `package.json`, and `tree-sitter.json`,
-  refreshes `package-lock.json`, regenerates the parser (whose metadata embeds the `tree-sitter.json`
-  version), writes `CHANGELOG.md`, commits, tags, pushes over a deploy key, and fast-forwards `dev` to
-  the release commit; the workflow then dispatches `release.yml` for the new tag.
-- **`release.yml`** publishes the crate and both npm packages for a `v*` tag, attaches the WebAssembly
-  build, and creates the GitHub Release.
-- **`cache-cleanup.yml`** deletes stale GitHub Actions caches daily.
+### Verify
+
+The `Verify` workflow ([.github/workflows/verify.yml](.github/workflows/verify.yml)) runs on pull requests, pushes to `dev` and `main`, and manual dispatch. Its first job, `changes`, runs every time. It:
+
+- scans the working tree and Git history for secrets with Gitleaks (with `--redact`, so a finding never prints the secret into the log);
+- lints the workflow files with actionlint and checks every YAML file parses;
+- runs the `tools/` script tests;
+- checks that every version manifest that exists (`Cargo.toml`, `package.json`, `tree-sitter.json`, and `pyproject.toml`) carries one version;
+- decides which build jobs the change needs.
+
+The version check, the job plan, the package-contents check, and the final roll-up come from the shared composite actions in [alfpricot/tree-sitter-tools](https://github.com/alfpricot/tree-sitter-tools), called at its moving `v1` tag.
+
+The build jobs:
+
+- regenerate the parser and fail on drift in the generated files or `test/node-kinds.txt`;
+- compile the scanner with warnings as errors;
+- lint, type-check, and format-check the JavaScript;
+- run the corpus and highlight tests and parse every example stylesheet;
+- fuzz the parser when the scanner or `verify.yml` changes;
+- run `cargo fmt`, `clippy`, and `cargo test`, and check the crate and npm package contents;
+- build the crate at its declared `rust-version` (1.85) when a path it builds from changes;
+- run `go test ./bindings/go` with the Go version from `go.mod` and no build cache;
+- build and test the Node binding on Linux. Windows joins when the addon build or the C sources it compiles (including the regenerated `src/parser.c`) change, and on every push to `main` and every manual run.
+
+The `python-binding` job builds the sdist, installs it with `tree-sitter~=0.25` and pytest, and runs `pytest bindings/python/tests` on Python 3.15, plus 3.11 when the wheel job is not running. It runs when a path the Python package builds from changes: `bindings/python/`, `pyproject.toml`, `setup.py`, `src/`, `queries/`, `verify.yml`, or the fixture named in `tree-sitter-tools.json`. The `python-wheels` job builds and tests the abi3 wheels with cibuildwheel on 64-bit Linux and Windows. It runs when `pyproject.toml`, `setup.py`, a C file under `bindings/python/`, `verify.yml`, or `release.yml` changes, and on every pull request into `main`.
+
+A pull request that changes only root or `docs/` markdown, `NOTICE`, `CODEOWNERS`, or the Dependabot config skips the build jobs. So does a title or body edit when the last completed run for the same head passed. A draft pull request skips them too, and the final check fails until it is marked ready. That final job rolls everything up into one `Verify` status, which accepts only the skips the `changes` job planned.
+
+### Fuzz and Dependabot
+
+The `Fuzz` workflow ([.github/workflows/fuzz.yml](.github/workflows/fuzz.yml)) runs weekly and on demand. It fuzzes every corpus case far longer than the Verify gate does, and fails when `tree-sitter fuzz` reports a failed case.
+
+Dependabot proposes npm, Cargo, Go module, pip, and GitHub Actions updates weekly against `dev`; the pip entry ignores `tree-sitter`, whose floor is raised by hand.
+
+### Release
+
+The `Gala release` workflow ([.github/workflows/gala-release.yml](.github/workflows/gala-release.yml)) runs [gala](https://github.com/alfpricot/gala) on pushes to `main` and on manual runs from `main`. From the Conventional Commits since the last `v*` tag, gala:
+
+1. bumps the version in `Cargo.toml`, `package.json`, `tree-sitter.json`, and `pyproject.toml`;
+2. refreshes `package-lock.json` and regenerates the parser, whose metadata embeds the `tree-sitter.json` version;
+3. writes `CHANGELOG.md`, commits, tags, and pushes;
+4. fast-forwards `dev` to the release commit.
+
+Its settings live in [.gala.toml](.gala.toml). The `[[goModule]]` entry there makes gala refuse a major-version release unless the module path in `go.mod` has the matching `/v<major>` suffix. The workflow runs in the `release` environment. Checkout keeps no credential, and only the step that runs gala receives the `RELEASE_DEPLOY_KEY` deploy key, which it uses for the pushes.
+
+It then dispatches the `Release` workflow ([.github/workflows/release.yml](.github/workflows/release.yml)) for the new tag, which:
+
+- re-verifies the tagged commit;
+- builds Node prebuilds for Linux and Windows with the locked `prebuildify`, and the WASM grammar;
+- builds the Python wheels (64-bit Linux and Windows, abi3 for CPython 3.11 and later) and an sdist in the `python-dist` job;
+- publishes the crate to crates.io and the npm package to npm and GitHub Packages;
+- creates the GitHub Release with the WASM build, `test/node-kinds.txt`, and `versions.json` (when present) attached.
+
+No registry publish runs unless both prebuilds succeeded, so a prebuild failure never leaves a version on crates.io alone. The shared `prebuild-check` action also fails the job if the npm tarball lacks either prebuild, because a published version cannot be replaced. The crate, npm, and GitHub Packages publishes also wait for the Python build (`python-dist`). While `PUBLISH_PYPI` is `true`, they do not run if that build failed, and the `publish-pypi` job publishes the Python distributions to PyPI, so no registry gets a version the others lack. The GitHub Release does not wait for PyPI. The Go module needs no publish step, because the release tag is the version. The release checks (tag resolution, package contents, npm versions, prebuilds) also come from tree-sitter-tools.
+
+crates.io, npm, and PyPI are published through trusted publishing (OIDC) from jobs in the `publish` environment (with `skip-existing` for PyPI), so the repository stores no registry token. Each registry names `release.yml` and the `publish` environment as the package's trusted publisher, so renaming either means updating all three registries. GitHub Packages uses the job's `GITHUB_TOKEN`.
+
+### Maintenance and branches
+
+The `Cleanup stale caches` workflow ([.github/workflows/cache-cleanup.yml](.github/workflows/cache-cleanup.yml)) runs daily and deletes Actions caches belonging to closed pull requests and deleted branches.
 
 Feature work lands on `dev`; `main` is the release branch. Nothing is deployed beyond the registries above.
 
@@ -99,8 +133,13 @@ Feature work lands on `dev`; `main` is the release branch. Nothing is deployed b
 | `queries/` | Syntax-highlighting query |
 | `bindings/rust/` | Rust crate source and build script |
 | `bindings/node/` | Node.js native addon, entry point, and tests |
-| `test/` | Corpus tests, the node-kind snapshot, and the parse-rate script |
-| `tools/` | Release policy and package-content scripts |
+| `bindings/python/` | Python C extension, module, types, and tests |
+| `bindings/go/` | Go cgo package and its test |
+| `pyproject.toml`, `setup.py` | Python package metadata and build |
+| `go.mod`, `go.sum` | Go module definition |
+| `tree-sitter-tools.json` | Fixture path the Python job also watches |
+| `test/` | Corpus and highlight tests, the node-kind snapshot, and the parse-rate script |
+| `tools/` | Release policy and package-content scripts, kept for release re-runs of older tags and for local checks |
 | `examples/` | Stylesheets CI must parse without errors |
-| `.github/workflows/` | Verify, release, and maintenance workflows |
+| `.github/workflows/` | Verify, fuzz, release, and maintenance workflows |
 | `.gala.toml` | gala release settings |
