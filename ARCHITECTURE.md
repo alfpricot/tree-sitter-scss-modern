@@ -51,7 +51,7 @@ stylesheets and reports files whose tree contains an error.
 
 ### [tools/](tools)
 
-`release-policy.mjs` validates that a tag matches the version in `Cargo.toml`, `package.json`, and `tree-sitter.json`, `package-check.mjs` checks the contents of the packed packages, and `prebuild-check.mjs` checks the npm tarball carries the Linux and Windows prebuilt addons; `release-policy.test.mjs` and `prebuild-check.test.mjs` test them. CI no longer runs these three scripts: Verify and Release call the same checks from the shared composite actions in [alfpricot/tree-sitter-tools](https://github.com/alfpricot/tree-sitter-tools). They stay only because a release re-run of a tag cut before the move to the shared actions runs that tag's own `release.yml`, which reads them from `main`, and so they can be run locally. Delete them once no such tag can need a re-run.
+`release-policy.mjs` validates that a tag matches the version in `Cargo.toml`, `package.json`, and `tree-sitter.json`, and `package-check.mjs` checks the contents of the packed packages; `release-policy.test.mjs` tests the first. CI no longer calls these two scripts, though Verify still runs that test: Verify and Release call the same checks from the shared composite actions in [alfpricot/tree-sitter-tools](https://github.com/alfpricot/tree-sitter-tools). They stay only because a release re-run of a tag cut before the move to the shared actions runs that tag's own `release.yml`, which reads them from `main`, and so they can be run locally. Delete them once no such tag can need a re-run.
 
 ### [examples/](examples)
 
