@@ -10,44 +10,42 @@ A tree-sitter grammar for current SCSS syntax, with Rust and Node.js bindings.
 ## Local setup
 
 ```sh
-npm install --ignore-scripts
+npm ci --ignore-scripts
 npm rebuild tree-sitter-cli
-npx --yes --package=tree-sitter-cli@0.27.2 -- tree-sitter generate
+npx --no-install tree-sitter generate
 cargo build
 ```
 
-`--ignore-scripts` skips the CLI's binary download, so `npm rebuild tree-sitter-cli` fetches it. The
-generated parser (`src/parser.c`, `src/grammar.json`, and `src/node-types.json`) is committed. Regenerate
-it and commit the diff after every `grammar.js` change. On Windows without MSVC, set `CC` and `CXX` to an
-installed GCC-compatible toolchain (for example `CC=gcc CXX=g++`).
+You need Node.js 24 or newer (CI and `.nvmrc` use 26) and Rust 1.85 or newer. The exact tree-sitter CLI version is declared in `package.json` and resolved by `package-lock.json`; CI uses the same lockfile. `--ignore-scripts` skips the CLI's binary download, so `npm rebuild tree-sitter-cli` fetches it. The generated parser (`src/parser.c`, `src/grammar.json`, and `src/node-types.json`) is committed. Regenerate it and commit the diff after every `grammar.js` change. On Windows without MSVC, set `CC` and `CXX` to an installed GCC-compatible toolchain (for example `CC=gcc CXX=g++`).
 
 ## Validation before a pull request
 
 The `Verify` workflow runs these checks:
 
 ```sh
-npx --yes --package=tree-sitter-cli@0.27.2 -- tree-sitter generate
+npx --no-install tree-sitter generate
 node test/generate-node-kinds.mjs
 npm run lint
 npm run format:check
 node --test tools/*.test.mjs
-npx --yes --package=tree-sitter-cli@0.27.2 -- tree-sitter test
-npx --yes --package=tree-sitter-cli@0.27.2 -- tree-sitter parse examples/*.scss
-cargo fmt --check
-cargo clippy --all-targets -- -D warnings
-cargo test
+node tools/release-policy.mjs versions
+node tools/package-check.mjs
+npx --no-install tree-sitter test
+npx --no-install tree-sitter parse examples/*.scss
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --workspace
 npm test
 ```
 
-- The workflow fails when `tree-sitter generate` or `node test/generate-node-kinds.mjs` leaves a diff, so
-  commit `src/parser.c`, `src/grammar.json`, `src/node-types.json`, and `test/node-kinds.txt` with the
-  grammar change.
-- `test/corpus/` holds the tree assertions, including the SCSS constructs from the original probe list.
-  Add a corpus test for every grammar change.
+- The workflow fails when `tree-sitter generate` or `node test/generate-node-kinds.mjs` leaves a diff, so commit `src/parser.c`, `src/grammar.json`, `src/node-types.json`, and `test/node-kinds.txt` with the grammar change.
+- `test/corpus/` holds the tree assertions, including the SCSS constructs from the original probe list. Add a corpus test for every grammar change.
 - Every file in `examples/` must parse with no `ERROR`, `MISSING`, or zero-width node.
+- `npm run lint` also type-checks `tools/` and `bindings/node/` with `tsc`. `npm test` needs a full `npm ci` so the native addon is built.
 - `npm run format` applies formatting; the generated parser under `src/` is excluded.
-- `node test/parse-rate.mjs <directory>` lists the `.scss` files under a directory whose tree contains an
-  error, which is useful for checking a change against a larger body of stylesheets.
+- CI also compiles `src/scanner.c` with `-Wall -Wextra -Wpedantic -Werror`, fuzzes the parser with `npx --no-install tree-sitter fuzz` when the scanner changes (the command exits 0 even when a case fails, so read its summary for `failed fuzzing`), and, when a path the crate builds from changes, builds the crate with Rust 1.85, its declared `rust-version`.
+- CI runs the version, package-contents, and prebuild checks through the shared actions in [alfpricot/tree-sitter-tools](https://github.com/alfpricot/tree-sitter-tools). The copies in `tools/` are only for local checks and for release re-runs of tags cut before the move to those actions.
+- `node test/parse-rate.mjs <directory>` lists the `.scss` files under a directory whose tree contains an error, which is useful for checking a change against a larger body of stylesheets.
 
 CI also validates the pull request title, scans for secrets, and lints the workflow and YAML files.
 
@@ -57,3 +55,11 @@ CI also validates the pull request title, scans for secrets, and lints the workf
 - Use a Conventional Commit title (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, ...).
 - Keep each pull request to one change, and link the issue it resolves in the body.
 - gala computes versions and `CHANGELOG.md` from commit messages when a promotion reaches `main`, so do not edit either by hand.
+
+## Releases
+
+Releases are cut by gala from the Conventional Commit history when `dev` is promoted to `main`; do not bump versions or edit `CHANGELOG.md` by hand. The version lives in `Cargo.toml`, `package.json`, and `tree-sitter.json`, and a release bumps all three and regenerates the parser in the release commit. Publishing needs this repository setup, which must be in place before the next promotion to `main`:
+
+- Two environments, `release` and `publish`.
+- The `RELEASE_DEPLOY_KEY` secret in the `release` environment (not at repository level), with a matching write deploy key that is a bypass actor on the `main` and `dev` rulesets and the `v*` tag ruleset. The `Gala release` workflow runs in that environment and passes the key only to the step that runs gala.
+- A trusted publisher on crates.io for `tree-sitter-scss-modern` and on npm for `tree-sitter-scss-modern`, each naming this repository, the workflow file `release.yml`, and the environment `publish`. The `Release` workflow exchanges the job's OIDC token for short-lived publish credentials, so no `CARGO_REGISTRY_TOKEN` or `NPM_TOKEN` secret is used; delete those secrets once the trusted publishers are in place. GitHub Packages uses the workflow's own token.
