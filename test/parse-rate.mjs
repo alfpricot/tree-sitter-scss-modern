@@ -41,7 +41,7 @@ function findScssFiles(dir) {
       files.push(path.join(dir, entry.name));
     }
   }
-  return files.sort();
+  return files.toSorted();
 }
 
 // Returns the [row, column] start of every ERROR, MISSING, and zero-width node in a parse tree.
@@ -140,7 +140,7 @@ if (options.list) {
   }
 }
 
-const ranked = [...startPoints.entries()].sort((a, b) => b[1] - a[1]).slice(0, options.top);
+const ranked = [...startPoints.entries()].toSorted((a, b) => b[1] - a[1]).slice(0, options.top);
 if (ranked.length > 0) {
   console.log('\nmost common problem start points:');
   for (const [key, count] of ranked) console.log(`  ${String(count).padStart(4)}  ${key}`);

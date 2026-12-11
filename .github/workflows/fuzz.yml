@@ -11,8 +11,12 @@
 #                      corpus case is edited at random and reparsed, and the
 #                      incremental result must match a fresh parse. The
 #                      scanner's hand-written lookahead loops are the part
-#                      most likely to misbehave on malformed input, so this
-#                      runs on a schedule instead of on every pull request.
+#                      most likely to misbehave on malformed input. Verify
+#                      runs a short fuzz (100 iterations) on every pull
+#                      request that changes the scanner; this scheduled run
+#                      goes much deeper (2000 iterations, 5 edits per case)
+#                      over the whole corpus, which is too slow for a pull
+#                      request gate.
 # =============================================================================
 
 name: Fuzz
@@ -34,9 +38,6 @@ concurrency:
   group: fuzz
   cancel-in-progress: false
 
-env:
-  TREE_SITTER_CLI_VERSION: '0.27.2'
-
 jobs:
   fuzz:
     name: Fuzz the parser and scanner
@@ -56,10 +57,18 @@ jobs:
         # node_modules; --ignore-scripts skips this package's own native
         # build, which fuzzing does not need.
         run: |
-          npm install --ignore-scripts
+          npm ci --ignore-scripts
           npm rebuild tree-sitter-cli
 
       - name: Fuzz every corpus case
         env:
           ITERATIONS: ${{ inputs.iterations || '2000' }}
-        run: npx --yes --package=tree-sitter-cli@${{ env.TREE_SITTER_CLI_VERSION }} -- tree-sitter fuzz --iterations "$ITERATIONS" --edits 5
+        # `tree-sitter fuzz` exits 0 when a case parses wrongly, so read its
+        # summary too.
+        run: |
+          set -euo pipefail
+          npx --no-install tree-sitter fuzz --iterations "$ITERATIONS" --edits 5 2>&1 | tee "$RUNNER_TEMP/fuzz.log"
+          if grep -q 'failed fuzzing' "$RUNNER_TEMP/fuzz.log"; then
+            echo "tree-sitter fuzz reported failures" >&2
+            exit 1
+          fi
