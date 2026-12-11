@@ -1,4 +1,5 @@
 # Release configuration for gala (https://github.com/alfpricot/gala).
+#
 # gala bumps the version in Cargo.toml, package.json, tree-sitter.json,
 # and pyproject.toml, refreshes the lockfiles, regenerates the parser,
 # writes the CHANGELOG.md entry, tags, and pushes, so the release commit
