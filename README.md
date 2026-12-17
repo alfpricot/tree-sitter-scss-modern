@@ -3,6 +3,7 @@
 [![Verify](https://github.com/alfpricot/tree-sitter-scss-modern/actions/workflows/verify.yml/badge.svg?branch=dev)](https://github.com/alfpricot/tree-sitter-scss-modern/actions/workflows/verify.yml)
 [![crates.io](https://img.shields.io/crates/v/tree-sitter-scss-modern)](https://crates.io/crates/tree-sitter-scss-modern)
 [![npm](https://img.shields.io/npm/v/tree-sitter-scss-modern)](https://www.npmjs.com/package/tree-sitter-scss-modern)
+[![PyPI](https://img.shields.io/pypi/v/tree-sitter-scss-modern)](https://pypi.org/project/tree-sitter-scss-modern/)
 
 A [tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for current SCSS syntax.
 
@@ -24,13 +25,13 @@ npm install tree-sitter-scss-modern
 
 A GitHub Packages copy is also published as `@alfpricot/tree-sitter-scss-modern`.
 
-For Python (3.11 or later), install the package with its optional extra `core`, which pulls in `tree-sitter~=0.25`. The package is published to PyPI from the first release with PyPI publishing enabled; until then, install from a checkout with `pip install .`.
+For Python (3.11 or later), install the package with its optional extra `core`, which pulls in `tree-sitter~=0.25`.
 
 ```sh
 pip install "tree-sitter-scss-modern[core]"
 ```
 
-For Go, add the module with `go get`. Go reads modules straight from the repository tags, so this works once a release tag contains `go.mod` (the next release after the Go binding was added):
+For Go, add the module with `go get`:
 
 ```sh
 go get github.com/alfpricot/tree-sitter-scss-modern@latest
